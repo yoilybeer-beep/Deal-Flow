@@ -1,11 +1,84 @@
-.uwExcel{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#f8fbff;border:1px solid #cbdaf0;border-radius:14px;padding:17px 20px;margin:0 0 20px;color:#172a43}
-.uwExcel__eyebrow{font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#355476;margin:0 0 4px}
-.uwExcel h2{font-size:19px;line-height:1.2;margin:0 0 5px}
-.uwExcel__description{font-size:13px;line-height:1.48;color:#354962;max-width:570px;margin:0}
-.uwExcel__action{min-height:44px;border:0;border-radius:8px;background:#185190;color:white;font-family:inherit;font-size:14px;font-weight:700;white-space:nowrap;padding:0 16px;cursor:pointer;width:auto}
-.uwExcel__action:hover{background:#143f72}.uwExcel__action:focus-visible{outline:3px solid #3c85ce;outline-offset:3px}.uwExcel__action:disabled{opacity:.7;cursor:wait}
-.uwExcel__error{color:#7c2025;margin:0;width:100%;font-size:13px}
-@media(max-width:480px){.uwExcel{padding:14px;gap:12px}.uwExcel__action{width:100%}}
+.uwExcelLoading {
+  padding: 18px 16px;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  color: #424a53;
+  font-size: 13.5px;
+}
 
-.uwExcel__choices{display:flex;gap:8px;flex-wrap:wrap}.uwExcel__download{color:#185190;background:#fff;border:1px solid #a9bfd6}.uwExcel__download:hover{background:#eef5fc}.uwExcel__download:focus-visible{outline-offset:2px}
-@media(max-width:480px){.uwExcel__choices{width:100%}}
+.uwExcel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  color: #1f2328;
+}
+
+.uwExcel h2 {
+  font-size: 17px;
+  line-height: 1.25;
+  margin: 0 0 4px;
+}
+
+.uwExcel__action {
+  min-height: 36px;
+  border: 1px solid #1c633d;
+  border-radius: 3px;
+  background: #217346;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.uwExcel__action:hover {
+  background: #1a5c38;
+}
+
+.uwExcel__action:focus-visible {
+  outline: 2px solid #217346;
+  outline-offset: 2px;
+}
+
+.uwExcel__error {
+  color: #a61d24;
+  margin: 0;
+  font-size: 13px;
+}
+
+.uwExcel__choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.uwExcel__download {
+  color: #1f2328;
+  background: #ffffff;
+  border: 1px solid #c5cdd6;
+}
+
+.uwExcel__download:hover {
+  background: #eef1f4;
+}
+
+@media (max-width: 480px) {
+  .uwExcel {
+    padding: 12px;
+    gap: 10px;
+  }
+  .uwExcel__choices,
+  .uwExcel__action {
+    width: 100%;
+  }
+}

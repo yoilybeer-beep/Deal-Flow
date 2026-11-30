@@ -1112,7 +1112,6 @@ function Underwriting({ initialModel, onExit, onClassic, notify, userId, userNam
 
   return (
     <div className="uw">
-      <ExcelUnderwriting key={userId} userId={userId} />
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 14, flexWrap: "wrap", marginBottom: 20 }}>
         <div>
           <div className="eyebrow">Underwriting</div>
@@ -3326,14 +3325,21 @@ function Shell({ user }) {
           )}
 
           {view === "uw" && (
-            <Underwriting
-              key={uwModel.id}
-              initialModel={uwModel}
-              onExit={returnTo ? () => { setView(returnTo); setReturnTo(null); } : null}
-              notify={notify}
+            <ExcelUnderwriting
+              key={userId || "uw"}
               userId={userId}
-              userName={displayName}
-              onClassic={compareInClassic}
+              onExit={returnTo ? () => { setView(returnTo); setReturnTo(null); } : null}
+              fallback={
+                <Underwriting
+                  key={uwModel.id}
+                  initialModel={uwModel}
+                  onExit={returnTo ? () => { setView(returnTo); setReturnTo(null); } : null}
+                  notify={notify}
+                  userId={userId}
+                  userName={displayName}
+                  onClassic={compareInClassic}
+                />
+              }
             />
           )}
 

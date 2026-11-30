@@ -1,12 +1,631 @@
+.excelGrid {
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  color: #1f2328;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
 
-.excelGrid,.egFail{border:1px solid #cbdaf0;border-radius:14px;background:#fff;box-sizing:border-box;padding:14px;margin:0 0 20px;min-width:0;max-width:100%;color:#182a41}
-.egTop,.egActions,.egFormulaBar,.egFooter,.egConfirm{display:flex;align-items:center;gap:8px}.egTop,.egFooter{justify-content:space-between;flex-wrap:wrap}.egActions{flex-wrap:wrap}.egTop h2{font-size:21px;margin:1px 0 0;line-height:1.3}.egKicker{font-size:10px;color:#315475;font-weight:800;letter-spacing:.08em}.egGuide{color:#354962;font-size:13px;margin:8px 0 11px}
-.egButton,.egTab{font-family:inherit;font-size:13px;font-weight:700;min-height:40px;padding:8px 12px;border:1px solid #a9bfd6;border-radius:8px;cursor:pointer;background:#f2f7fb;color:#163e6c;white-space:nowrap}.egButton:focus-visible,.egTab:focus-visible,.egFormulaBar input:focus-visible{outline:2px solid #276cb3;outline-offset:1px}.egMain{color:white;background:#185190;border-color:#185190}.egButton:disabled{opacity:.55;cursor:not-allowed}.egButton:hover:not(:disabled),.egTab:hover{filter:brightness(.96)}
-.egTabs{display:flex;gap:5px;align-items:center;max-width:100%;min-width:0;overflow:auto;padding:3px 2px 7px}.egTab{border-radius:6px;border-color:#c7d7e6;min-height:38px}.egTab[aria-pressed=true]{color:#164936;background:#e2f3e8;border-color:#86ae96;box-shadow:inset 0 -3px 0 #237047}
-.egFormulaBar{padding:4px;background:#edf3f8;border:1px solid #cbd7e5;border-radius:7px;margin:0 0 7px;min-width:0}.egAddress{background:#fff;border:1px solid #becbdb;border-radius:4px;padding:8px 6px;min-width:37px;text-align:center;font:700 12px/1.2 ui-monospace,monospace}.egFx{font:italic 600 16px/1 Georgia,serif;color:#315475}.egFormulaBar input{font:13px/1.25 ui-monospace,monospace;border-radius:4px;border:1px solid #becbdb;padding:9px 7px;flex:1;min-width:0;height:36px;background:white;color:#16283c}.egApply{min-height:34px;padding:4px 9px;background:white}.egStatus{font-size:12px;margin:2px 0 7px;color:#21523b}.egWarn{color:#992326}.egConfirm{flex-wrap:wrap;padding:8px;margin-top:8px;border-radius:7px;background:#fff0d7;color:#51320f}
-.egViewport{width:100%;max-width:100%;min-width:0;overflow:auto;max-height:min(65vh,680px);border-radius:6px;border:1px solid #bccddd;box-sizing:border-box;overscroll-behavior:contain}.egCells{font:13px/1.3 system-ui,sans-serif;border-spacing:0;table-layout:fixed;color:#152844;margin:0;border:0;min-width:0;max-width:none}.egCells th,.egCells td{border:0;padding:4px 6px;border-right:1px solid #d6e0e9;border-bottom:1px solid #d6e0e9;vertical-align:middle;box-sizing:border-box}.egCells th{background:#edf3f8;color:#475d75;text-align:center;font-weight:700;font-size:11px;white-space:nowrap}.egCells thead th{position:sticky;top:0;z-index:2;height:27px}.egCells tbody th,.egCells .egCorner{position:sticky;left:0;z-index:1}.egCells .egCorner{z-index:3}.egCells .egHeaderSelected{background:#deefe5;color:#24543a}.egCells td{cursor:cell;outline:0;font-variant-numeric:tabular-nums}.egCells td.egSelected{box-shadow:inset 0 0 0 2px #237047;}.egCells td.egError{background:#ffedef!important;color:#972723!important}.egCellValue,.egWrap{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.egWrap{white-space:normal;overflow-wrap:anywhere}
-.egFooter{font-size:11px;color:#475d75;padding:6px 0 0}
-@media(max-width:560px){.excelGrid{padding:9px}.egGuide{font-size:12px}.egButton,.egTab{min-height:44px}.egTop h2{font-size:18px}.egActions,.egTabs{gap:5px}.egFormulaBar{gap:4px}.egFormulaBar input{font-size:16px}.egApply{padding:4px 7px}.egTabs{padding-left:0}.egViewport{max-height:60vh}.egFooter{gap:4px}}
+.egSrOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
-.egStructure{border:1px solid #c4d5e4;border-radius:7px;background:#f1f6fa;margin:0 0 8px;padding:5px 8px 8px;display:flex;gap:8px;flex-wrap:wrap}.egStructure fieldset{min-width:0;margin:0;padding:4px 7px 6px;border:1px solid #cad9e6;border-radius:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.egStructure legend{color:#28445e;font-size:12px;font-weight:700;padding:0 4px}.egStructure .egButton{min-height:34px;padding:5px 8px}.egStructure .egDelete{color:#9b2c34;border-color:#d9a5a9;background:white}.egStructure .egDanger{color:white;background:#972f38;border-color:#972f38}.egDeleteConfirm{flex:1 0 100%;margin:0;font-size:13px;box-sizing:border-box}.egDeleteConfirm span{flex:1 1 24ch}.egCells th:has(.egHeaderButton){padding:0}.egHeaderButton{appearance:none;display:block;width:100%;min-height:27px;padding:0;border:none;border-radius:0;background:none;color:inherit;font:inherit;cursor:pointer}.egHeaderButton:hover,.egHeaderButton:focus-visible{background:#dcebf5;outline:#366e9a solid 2px;outline-offset:-2px}
-@media(max-width:560px){.egTop .egActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.egStructure .egButton{min-height:40px}.egStructure fieldset{padding:2px 5px 4px}}
+/* Compact Excel-like top toolbar */
+.egToolbar {
+  background: #f6f8fa;
+  border-bottom: 1px solid #d0d7de;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.egToolbarRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.egToolbarRow--tools {
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid #e4e8ec;
+}
+
+.egToolGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.egSelectWrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 1 215px;
+}
+
+.egSelect {
+  height: 32px;
+  width: 100%;
+  min-width: 155px;
+  max-width: 100%;
+  padding: 0 26px 0 8px;
+  border: 1px solid #c5cdd6;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #1f2328;
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+}
+
+.egSelect:focus-visible {
+  outline: 2px solid #217346;
+  outline-offset: -1px;
+}
+
+.egSiteInput {
+  height: 32px;
+  flex: 1 1 220px;
+  min-width: 170px;
+  padding: 0 9px;
+  border: 1px solid #c5cdd6;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #1f2328;
+  font: 400 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-sizing: border-box;
+}
+
+.egSiteInput::placeholder {
+  color: #6e7781;
+}
+
+.egSiteInput:focus {
+  outline: none;
+  border-color: #217346;
+  box-shadow: 0 0 0 2px rgba(33, 115, 70, 0.16);
+}
+
+.egButton {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 3px;
+  border: 1px solid #c5cdd6;
+  background: #ffffff;
+  color: #1f2328;
+  font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.egButton:hover:not(:disabled) {
+  background: #eef1f4;
+  border-color: #afb8c1;
+}
+
+.egButton:focus-visible {
+  outline: 2px solid #217346;
+  outline-offset: 1px;
+}
+
+.egButton:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.egPrimary,
+.egMain {
+  background: #217346;
+  border-color: #1c633d;
+  color: #ffffff;
+}
+
+.egPrimary:hover:not(:disabled),
+.egMain:hover:not(:disabled) {
+  background: #1a5c38;
+  border-color: #154c2e;
+}
+
+.egGhost {
+  background: transparent;
+  border-color: transparent;
+  color: #424a53;
+}
+
+.egGhost:hover:not(:disabled) {
+  background: #e8ecf0;
+  border-color: #d0d7de;
+  color: #1f2328;
+}
+
+.egDeleteOutline,
+.egDelete {
+  color: #a61d24;
+  border-color: #dfb2b5;
+  background: #ffffff;
+}
+
+.egDeleteOutline:hover:not(:disabled),
+.egDelete:hover:not(:disabled) {
+  background: #fdf2f2;
+  border-color: #cf8a8f;
+}
+
+.egDanger {
+  background: #a61d24;
+  border-color: #8f171d;
+  color: #ffffff;
+}
+
+.egDanger:hover:not(:disabled) {
+  background: #8c171d;
+  border-color: #771217;
+}
+
+.egSaveStatus {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.egDirtyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9a5b00;
+  font-weight: 600;
+}
+
+.egDirtyDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  display: inline-block;
+}
+
+.egSavedBadge {
+  color: #1c633d;
+  font-weight: 600;
+}
+
+.egMasterBadge {
+  color: #57606a;
+  font-weight: 500;
+}
+
+/* Inline confirmations & structure panel */
+.egConfirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  background: #fff8e6;
+  border-bottom: 1px solid #e5c97a;
+  color: #4d3800;
+  font-size: 13px;
+}
+
+.egConfirm span {
+  flex: 1 1 220px;
+}
+
+.egStructure {
+  border-bottom: 1px solid #d0d7de;
+  background: #f3f6f4;
+  padding: 6px 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.egStructure fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 4px 7px 6px;
+  border: 1px solid #c7d4cc;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  background: #ffffff;
+}
+
+.egStructure legend {
+  color: #1c633d;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.egStructure .egButton {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.egDeleteConfirm {
+  flex: 1 0 100%;
+  border: 1px solid #e5c97a;
+  border-radius: 3px;
+}
+
+/* Classic Excel fx formula bar */
+.egFormulaBar {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #d0d7de;
+  min-height: 34px;
+}
+
+.egAddress {
+  width: 66px;
+  flex: 0 0 66px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #1f2328;
+  background: #f8f9fa;
+  border-right: 1px solid #d0d7de;
+}
+
+.egFx {
+  width: 34px;
+  flex: 0 0 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: italic 700 13px/1 Georgia, "Times New Roman", serif;
+  color: #57606a;
+  background: #f8f9fa;
+  border-right: 1px solid #d0d7de;
+  user-select: none;
+}
+
+.egFormulaBar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  padding: 0 9px;
+  background: #ffffff;
+  color: #1f2328;
+  font: 400 13px/1.25 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.egFormulaBar input:focus {
+  outline: none;
+  background: #fafffc;
+}
+
+.egApply {
+  height: 26px;
+  margin-right: 5px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+/* Status / error strip */
+.egStatusStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.egHint {
+  color: #a61d24;
+  font-weight: 500;
+}
+
+.egNotice {
+  color: #1c633d;
+  font-weight: 500;
+}
+
+/* Classic Excel spreadsheet viewport */
+.egViewport {
+  overflow: auto;
+  max-height: calc(100vh - 230px);
+  min-height: 440px;
+  background: #ffffff;
+  position: relative;
+}
+
+.egCells {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-family: Calibri, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background: #ffffff;
+}
+
+.egCells thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 25px;
+  background: #f3f3f3;
+  color: #3b4045;
+  font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border-right: 1px solid #d4d4d4;
+  border-bottom: 1px solid #c6c6c6;
+  text-align: center;
+  padding: 0;
+  user-select: none;
+}
+
+.egCells thead th.egCorner {
+  left: 0;
+  z-index: 4;
+  background: #ebebeb;
+  border-right: 1px solid #c6c6c6;
+}
+
+.egCells tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #f3f3f3;
+  color: #3b4045;
+  font: 500 11.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border-right: 1px solid #c6c6c6;
+  border-bottom: 1px solid #d4d4d4;
+  text-align: center;
+  padding: 0;
+  user-select: none;
+}
+
+.egCells thead th.egHeaderSelected {
+  background: #e2f0e8;
+  color: #1c633d;
+  box-shadow: inset 0 -2px 0 #217346;
+}
+
+.egCells tbody th.egHeaderSelected {
+  background: #e2f0e8;
+  color: #1c633d;
+  box-shadow: inset -2px 0 0 #217346;
+}
+
+.egHeaderButton {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.egHeaderButton:hover,
+.egHeaderButton:focus-visible {
+  background: #dcece3;
+  outline: 1px solid #217346;
+  outline-offset: -1px;
+}
+
+.egCells td {
+  border-right: 1px solid #e1e4e8;
+  border-bottom: 1px solid #e1e4e8;
+  padding: 2px 6px;
+  vertical-align: middle;
+  position: relative;
+  box-sizing: border-box;
+  cursor: cell;
+  overflow: hidden;
+}
+
+.egCells td.egSelected {
+  outline: 2px solid #217346;
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.egCells td.egSelected:not(.egEditing)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  height: 5px;
+  background: #217346;
+  pointer-events: none;
+}
+
+.egCells td.egEditing {
+  padding: 0;
+  background: #ffffff !important;
+  outline: 2px solid #217346;
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.egCells td.egError {
+  background-color: #fff2f2 !important;
+}
+
+.egInlineInput {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 24px;
+  border: 0;
+  margin: 0;
+  padding: 2px 6px;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+  text-align: inherit;
+  outline: none;
+}
+
+.egCellValue {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.egWrap {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.25;
+}
+
+/* Classic Excel bottom sheet tabs + status bar */
+.egBottomBar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f3f3f3;
+  border-top: 1px solid #c6c6c6;
+  padding: 0 10px 0 6px;
+  min-height: 34px;
+  flex-wrap: wrap;
+}
+
+.egTabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.egTab {
+  appearance: none;
+  border: 1px solid transparent;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  background: transparent;
+  color: #424a53;
+  font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding: 9px 14px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.egTab:hover {
+  background: #e7eaed;
+  color: #1f2328;
+}
+
+.egTab[aria-pressed="true"],
+.egTab[aria-selected="true"] {
+  background: #ffffff;
+  color: #1c633d;
+  font-weight: 700;
+  border-color: #c6c6c6;
+  border-top: 2px solid #217346;
+  margin-top: -1px;
+}
+
+.egTab:focus-visible {
+  outline: 2px solid #217346;
+  outline-offset: -2px;
+}
+
+.egMeta {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #57606a;
+  padding: 6px 0;
+  white-space: nowrap;
+}
+
+.egFail {
+  border: 1px solid #e0b4b6;
+  background: #fff5f5;
+  color: #7c2025;
+  padding: 14px 16px;
+  border-radius: 4px;
+  font-size: 13.5px;
+}
+
+.egFailActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .egToolbar {
+    padding: 8px;
+  }
+  .egSelectWrap,
+  .egSiteInput {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .egSaveStatus {
+    margin-left: 0;
+    width: 100%;
+  }
+  .egToolbarRow--tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .egToolGroup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .egButton {
+    height: 36px;
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+  .egViewport {
+    max-height: 62vh;
+    min-height: 340px;
+  }
+  .egAddress {
+    width: 54px;
+    flex: 0 0 54px;
+  }
+  .egStructure .egButton {
+    height: 34px;
+  }
+}
