@@ -106,3 +106,8 @@
   .dev-leads .dev-filter-toggle{display:inline-flex;flex-shrink:0}.dev-filter-grid{display:none;grid-template-columns:repeat(2,minmax(0,1fr))}.dev-filter-grid[data-open=true]{display:grid}
   .dev-panel{padding:11px}.dev-card{padding:13px}.dev-card h2{font-size:21px}.dev-metrics>div{padding:7px}.dev-metrics strong{font-size:17px}
   .dev-leads .dev-btn{min-height:42px}.dev-hero .dev-btn{min-height:36px}}
+
+.dev-convert{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #e3e7ee}
+.dev-convert>span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5b6678;width:100%}
+.dev-convert .dev-btn{flex:1;min-height:42px}
+.dev-converted{width:100%;margin:4px 0 0;font-size:14px;color:#14284b}

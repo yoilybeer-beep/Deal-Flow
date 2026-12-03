@@ -3325,7 +3325,8 @@ function Shell({ user }) {
           {view === "opps" && <Opportunities userId={userId} userName={displayName} notify={notify} onGo={go} openId={openTarget?.view === "opps" ? openTarget.id : null} onOpened={() => setOpenTarget(null)} />}
 
           {view === "development" && canDevelop && <DevelopmentLeads key={userId} userId={userId}
-            accountLabel={user.email || displayName} onDraft={goFromResearch} />}
+            accountLabel={user.email || displayName} onDraft={goFromResearch} userName={displayName}
+            onOpenRecord={(kind, id) => { if (kind === 'buyer') { setOpenTarget({ view: 'buyers', id }); setView('buyers'); } else { setSellerMode(kind === 'seller'); setOpenTarget({ view: 'contacts', id }); setView('contacts'); } window.scrollTo(0, 0); }} />}
 
           {view === "contacts" && (
             <Contacts key={sellerMode ? "sellers" : "all"} initialType={sellerMode ? "owner" : undefined} notify={notify} userId={userId} userName={displayName} onGo={go}

@@ -17,7 +17,7 @@ const copyFieldError = (e) => e?.code === '40001' ? 'This card or research versi
   e?.code === '42501' ? 'Your existing Deal Desk login no longer matches this workspace.' :
   e?.code === '22023' ? 'The server rejected these fields. Check the selected file or your changes.' : 'No save confirmation. Reload to check what was saved before trying again.';
 
-export default function DevelopmentLeads({ userId, accountLabel, onDraft }) {
+export default function DevelopmentLeads({ userId, accountLabel, onDraft, onOpenRecord, userName }) {
   const [work, setWork] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState('');
   const [message, setMessage] = useState(''), [manage, setManage] = useState(false), [candidate, setCandidate] = useState(null);
   const [inputError, setInputError] = useState(''), [restore, setRestore] = useState(null), [editing, setEditing] = useState(null);
@@ -189,7 +189,7 @@ export default function DevelopmentLeads({ userId, accountLabel, onDraft }) {
         {(applied > 0 || filters.q) && <button className="dev-link" type="button" onClick={clear}>Clear filters</button>}</div>
       {shown.length === 0 ? <div className="dev-empty"><h2>No matching sites</h2><p>Try another borough, site type or unit band.</p></div> :
         <div className="dev-grid">{shown.slice(0,limit).map((s) => <LeadCard key={s.id} site={s} edits={work.activity[s.id]?.edits || emptyEdits}
-          openEdit={(phoneOnly) => openEdit(s, phoneOnly)} onDraft={onDraft}/>)}</div>}
+          openEdit={(phoneOnly) => openEdit(s, phoneOnly)} onDraft={onDraft} onConvert={(kind) => convertLead({ site:s, edits:work.activity[s.id]?.edits || emptyEdits, kind, userId, userName })} onOpenRecord={onOpenRecord}/>)}</div>}
       {shown.length > limit && <button className="dev-btn dev-next" type="button" onClick={() => setLimit((l) => l + PAGE)}>Show the next {Math.min(PAGE,shown.length-limit)} sites</button>}
       {work.snapshot.methodology && <details className="dev-panel dev-method"><summary>How this list was screened</summary><p>{work.snapshot.methodology}</p></details>}
     </>}
@@ -198,11 +198,53 @@ export default function DevelopmentLeads({ userId, accountLabel, onDraft }) {
   </section>;
 }
 
+const AREAS_OK = ['Brooklyn','Queens','Manhattan','Harlem','Bronx'];
+async function stableId(siteId, kind) {
+  const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode('devlead:' + siteId + ':' + kind));
+  const h = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2,'0')).join('').slice(0,32).split('');
+  h[12] = '5'; h[16] = '89ab'[parseInt(h[16],16) % 4];
+  const x = h.join('');
+  return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20,32)}`;
+}
+// Creates the record in its People list (or opens the one made earlier). Never overwrites.
+async function convertLead({ site, edits, kind, userId, userName }) {
+  const id = await stableId(site.id, kind);
+  const address = edits.address || site.anchor.address;
+  const name = (edits.contact_name || '').trim() || (kind === 'buyer' ? `Buyer, ${address}` : `Owner of ${address}`);
+  const note = [`From Development Lead #${site.rank}: ${address}`, edits.note].filter(Boolean).join('\n');
+  const table = kind === 'buyer' ? 'buyers' : 'contacts';
+  const found = await supabase.from(table).select('id').eq('id', id).maybeSingle();
+  if (found.error) throw found.error;
+  if (found.data) return { id, existed:true };
+  if (kind === 'buyer') {
+    const rec = { id, name, company:'', phone:edits.phone || '', email:'', boroughs:[site.borough].filter((b) => BOROUGHS.includes(b)),
+      minSize:'', maxBudget:'', assetTypes:[], notes:note, isPublic:false, followUpDate:'', lastContacted:'', ownerName:userName };
+    const { error } = await supabase.from('buyers').upsert({ id, data:rec, owner_id:userId, is_public:false, updated_at:new Date().toISOString() });
+    if (error) throw error;
+    return { id, existed:false };
+  }
+  const rec = { id, name, phone:edits.phone || '', email:'', address, area:AREAS_OK.includes(site.borough) ? site.borough : null,
+    type: kind === 'seller' ? 'owner' : 'broker', follow_up_date:null, last_contacted:null, is_public:false, owner_id:userId, updated_at:new Date().toISOString() };
+  const { error } = await supabase.from('contacts').insert(rec);
+  if (error) throw error;
+  const n = await supabase.from('contact_notes').insert({ contact_id:id, owner_id:userId, author_name:userName, body:note, noted_at:new Date().toISOString() });
+  if (n.error) throw n.error;
+  return { id, existed:false };
+}
+
 function Filter({ label, value, set, choices }) {
   return <label>{label}<select aria-label={label} value={value} onChange={(e) => set(e.target.value)}><option value="">Any</option>
     {choices.map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>;
 }
-function LeadCard({ site:s, edits, openEdit, onDraft }) {
+function LeadCard({ site:s, edits, openEdit, onDraft, onConvert, onOpenRecord }) {
+  const [conv, setConv] = useState(null), [convBusy, setConvBusy] = useState(false), [convErr, setConvErr] = useState('');
+  const doConvert = async (kind) => {
+    if (convBusy) return;
+    setConvBusy(true); setConvErr('');
+    try { const r = await onConvert(kind); setConv({ kind, ...r }); }
+    catch (e) { setConvErr('Could not convert. Nothing was changed. Try again.'); }
+    setConvBusy(false);
+  };
   const worked = !!(edits.address || edits.contact_name || edits.phone || edits.note || (edits.status && edits.status !== 'New'));
   const dial = dialNumber(edits.phone), u = s.target_units;
   const warn = s.existing_units == null || s.existing_units >= 6;
@@ -229,6 +271,11 @@ function LeadCard({ site:s, edits, openEdit, onDraft }) {
         {dial ? <><a className="dev-btn" href={`tel:${dial}`}>{edits.phone}</a><button className="dev-btn" type="button" onClick={() => openEdit(true)}>Edit phone</button></> :
           <button className="dev-btn dev-primary" type="button" onClick={() => openEdit(true)}>Add phone</button>}
         <button className={`dev-btn${worked ? ' dev-primary' : ''}`} type="button" onClick={() => openEdit(false)}>Edit card</button>
+      </div>
+      <div className="dev-convert"><span>Convert to</span>
+        {[['buyer','Buyer'],['seller','Seller'],['contact','Contact']].map(([k,l]) => <button key={k} type="button" className="dev-btn" disabled={convBusy} onClick={() => doConvert(k)}>{l}</button>)}
+        {conv && <p className="dev-converted">{conv.existed ? 'Already in' : 'Added to'} People as {conv.kind === 'buyer' ? 'a Buyer' : conv.kind === 'seller' ? 'a Potential seller' : 'a Contact'}. <button type="button" className="dev-link" onClick={() => onOpenRecord?.(conv.kind, conv.id)}>Open and edit →</button></p>}
+        {convErr && <p className="dev-error" role="alert">{convErr}</p>}
       </div>
     </div>
     <details className="dev-detail"><summary>Site details <span>{s.parcels.length} {s.parcels.length === 1 ? 'parcel' : 'parcels'}</span></summary>
