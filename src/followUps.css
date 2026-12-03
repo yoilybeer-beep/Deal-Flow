@@ -1,0 +1,28 @@
+.fuPage{max-width:820px}
+.fuSummary{font-size:14px;opacity:.75;margin:-4px 0 14px}
+.fuRed{color:#A8453A;opacity:1}
+.fuFilters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.fuChip{background:#fff;border:1px solid #E3E1D9;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:700;color:#101B2D}
+.fuChip span{opacity:.5;margin-left:4px}
+.fuChip[data-on="true"]{background:#101B2D;border-color:#101B2D;color:#fff}
+.fuChip[data-on="true"] span{opacity:.7}
+.fuEmpty{font-size:14px;opacity:.6;line-height:1.5;padding:12px 0}
+.fuSection{margin-bottom:22px}
+.fuH{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;color:#101B2D}
+.fuH span{opacity:.45;margin-left:6px}
+.fuH.fuOverdue{color:#A8453A}
+.fuRow{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #E3E1D9;border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;flex-wrap:wrap}
+.fuRow.fuOverdue{border-left:4px solid #A8453A}
+.fuRow.fuToday{border-left:4px solid #9C6B0B}
+.fuDate{flex:0 0 56px;text-align:center;border-right:1px solid #E3E1D9;padding-right:12px;line-height:1.15}
+.fuDate span{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.55}
+.fuDate b{font-size:15px;font-weight:800}
+.fuMain{flex:1 1 200px;min-width:0}
+.fuTop{display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap}
+.fuWhen{font-size:12.5px;font-weight:700;opacity:.7}
+.fuWhen.fuOverdue{color:#A8453A;opacity:1}
+.fuWhen.fuToday{color:#9C6B0B;opacity:1}
+.fuTitle{font-size:15.5px}
+.fuActs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag.kind.opportunity{background:#2456C8}
+@media (max-width:760px){.fuRow{padding:12px}.fuActs{width:100%}.fuDate{flex-basis:50px}}

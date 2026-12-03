@@ -8,7 +8,7 @@ import { QuickActions, LastContactedTag, autoContact, sellerFromDeal, personFrom
    ============================================================ */
 
 export const AREAS = ["Brooklyn", "Queens", "Manhattan", "Harlem", "Bronx"];
-export const CONTACT_TYPES = [["owner", "Owner"], ["buyer", "Buyer"], ["broker", "Broker"], ["lender", "Lender"]];
+export const CONTACT_TYPES = [["owner", "Potential seller"], ["buyer", "Buyer"], ["broker", "Broker"], ["lender", "Lender"]];
 const typeLabel = (t) => (CONTACT_TYPES.find(([k]) => k === t) || [t, t])[1];
 
 const todayISO = () => {
@@ -59,13 +59,13 @@ export function matchingNote(c, query) {
 
 const sortNotes = (notes) => [...(notes || [])].sort((a, b) => (b.noted_at || "").localeCompare(a.noted_at || ""));
 
-export default function Contacts({ notify, userId, userName, onGo, openId, onOpened, draftSeed }) {
+export default function Contacts({ notify, userId, userName, onGo, openId, onOpened, draftSeed, initialType }) {
   const [rows, setRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState(null);
   const [q, setQ] = useState("");
   const [area, setArea] = useState("All");
-  const [type, setType] = useState("All");
+  const [type, setType] = useState(initialType || "All");
   const [dueOnly, setDueOnly] = useState(false);
 
   const load = async (first) => {

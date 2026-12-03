@@ -7,6 +7,7 @@ import Contacts, { contactMatches, matchingNote } from "./Contacts";
 import Team from "./Team";
 import Opportunities, { OPPS_PREFIX } from "./Opportunities";
 import DevelopmentLeads from "./DevelopmentLeads";
+import FollowUps from "./FollowUps";
 import ExcelUnderwriting from "./ExcelUnderwriting";
 import RentalUW, { isRentalModel } from "./RentalUW";
 import { ClassicUnderwriting, classicBlankModel, classicModelFromDeal } from "./ClassicUW";
@@ -3163,7 +3164,7 @@ function Shell({ user }) {
   const [userName, setUserName] = useState(user.user_metadata?.full_name?.trim() || "");
   const displayName = userName || (user.email || "You").split("@")[0];
 
-  const [view, setView] = useState("home");     // home | deals | buyers | contacts | zcalc | uw | team
+  const [view, setView] = useState("followups");     // home | deals | buyers | contacts | zcalc | uw | team
   const [openTarget, setOpenTarget] = useState(null);   // { view, id } to open one record after switching screens
   const go = (v, id) => { setOpenTarget(id ? { view: v, id } : null); setView(v); window.scrollTo(0, 0); };
   const goFromResearch = (v, draft) => { setOpenTarget({ view: v, draft }); setView(v); window.scrollTo(0, 0); };
@@ -3206,8 +3207,18 @@ function Shell({ user }) {
   const [needsPassword, setNeedsPassword] = useState(() => /type=(invite|recovery)/.test(window.location.hash));
 
   const canDevelop = role === "admin" || role === "member";
-  const NAV = [["home", "Home"], ["opps", "New Opportunities"], ...(canDevelop ? [["development", "Development Leads"]] : []), ["deals", "Deals"], ["buyers", "Buyers"], ["contacts", "Contacts"], ["zcalc", "Zoning calc"], ["uw", "Underwriting"], ["uwc", "Classic UW"], ["rent", "Rental UW"],
+  const NAV = [["followups", "Follow-ups"], ["opps", "New Opportunities"], ["deals", "Deals"], ["buyers", "People"],
+    ["_", "Tools"], ...(canDevelop ? [["development", "Development Leads"]] : []), ["zcalc", "Zoning calc"], ["uw", "Underwriting"], ["uwc", "Classic UW"], ["rent", "Rental UW"], ["home", "Home"],
     ...(role === "admin" ? [["team", "Team"]] : [])];
+  const [sellerMode, setSellerMode] = useState(false);
+  const isPeople = view === "buyers" || view === "contacts";
+  const PeopleTabs = () => (
+    <div className="peopleTabs">
+      <button className="fuChip" data-on={view === "buyers"} onClick={() => go("buyers")}>Buyers</button>
+      <button className="fuChip" data-on={view === "contacts" && !sellerMode} onClick={() => { setSellerMode(false); go("contacts"); }}>Contacts</button>
+      <button className="fuChip" data-on={view === "contacts" && sellerMode} onClick={() => { setSellerMode(true); go("contacts"); }}>Potential sellers</button>
+    </div>
+  );
 
   return (
     <>
@@ -3221,8 +3232,8 @@ function Shell({ user }) {
             </div>
           </div>
           <nav>
-            {NAV.map(([id, label]) => (
-              <button key={id} className="navBtn" data-on={view === id}
+            {NAV.map(([id, label]) => id === "_" ? <div key={id} className="navGroup">{label}</div> : (
+              <button key={id} className="navBtn" data-on={view === id || (id === "buyers" && isPeople)}
                 onClick={() => { if (id === "uw" || id === "rent") setReturnTo(null); if (id === "uwc") setClassic((p) => ({ ...p, n: p.n + 1, back: null })); go(id); }}>{label}</button>
             ))}
           </nav>
@@ -3294,6 +3305,7 @@ function Shell({ user }) {
             </>
           )}
 
+          {isPeople && <PeopleTabs />}
           {(view === "deals" || view === "buyers" || view === "zcalc") && (
             <DealDesk view={view} notify={notify} onUnderwrite={underwriteDeal} onUnderwriteRental={underwriteRental} onUnderwriteClassic={underwriteClassic} userId={userId} userName={displayName}
               openId={openTarget?.view === view ? openTarget.id : null} draftSeed={openTarget?.view === view ? openTarget.draft : null}
@@ -3302,13 +3314,15 @@ function Shell({ user }) {
 
           {view === "team" && role === "admin" && <Team userId={userId} notify={notify} />}
 
+          {view === "followups" && <FollowUps userId={userId} notify={notify} onGo={go} top={<HomeSearch onOpen={go} />} />}
+
           {view === "opps" && <Opportunities userId={userId} userName={displayName} notify={notify} onGo={go} />}
 
           {view === "development" && canDevelop && <DevelopmentLeads key={userId} userId={userId}
             accountLabel={user.email || displayName} onDraft={goFromResearch} />}
 
           {view === "contacts" && (
-            <Contacts notify={notify} userId={userId} userName={displayName} onGo={go}
+            <Contacts key={sellerMode ? "sellers" : "all"} initialType={sellerMode ? "owner" : undefined} notify={notify} userId={userId} userName={displayName} onGo={go}
               openId={openTarget?.view === "contacts" ? openTarget.id : null} draftSeed={openTarget?.view === "contacts" ? openTarget.draft : null}
               onOpened={() => setOpenTarget(null)} />
           )}
@@ -3525,6 +3539,7 @@ function TodayPanel({ onOpen, notify }) {
         <h2>Today</h2>
         <span>{due.length === 0 ? "Nothing due" : `${due.length} follow-up${due.length === 1 ? "" : "s"} due`}</span>
       </div>
+      <button className="linkBtn seeAll" onClick={() => onOpen("followups")}>See all follow-ups →</button>
       {due.length === 0 && <div className="todayEmpty">You're all caught up. Follow-up dates you set on contacts, buyers and deals show up here the day they're due.</div>}
       {due.map((it) => row(it, true))}
       {soon.length > 0 && (
@@ -3595,6 +3610,9 @@ input:focus,select:focus,textarea:focus{border-color:${BLUE};box-shadow:0 0 0 3p
 .appShell{display:flex;min-height:100vh}
 .sideBar{width:210px;flex-shrink:0;background:${INK};color:#EDEDE8;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
 .sideBar nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.peopleTabs{display:flex;gap:8px;margin-bottom:16px}
+.navGroup{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.4;padding:16px 12px 4px}
+.seeAll{padding:0 0 8px;color:#2456C8}
 .brand{display:flex;gap:10px;align-items:center}
 .brandWrap{margin-bottom:28px}
 .brandMark{width:29px;height:40px;object-fit:contain;display:block;flex-shrink:0}
@@ -3917,6 +3935,7 @@ table.rr tbody tr:last-child td{border-bottom:none}
   .sideBar{width:100%;height:auto;position:static;flex-direction:row;align-items:center;padding:12px 14px;gap:10px;overflow-x:auto}
   .brandWrap{margin-bottom:0}
   .sideBar nav{flex-direction:row;flex:1}
+  .navGroup{display:none}
   .sideFoot{margin-top:0}
   .saveNote{display:none}
   .backupRow{flex-direction:column}
