@@ -26,3 +26,22 @@
 .fuActs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tag.kind.opportunity{background:#2456C8}
 @media (max-width:760px){.fuRow{padding:12px}.fuActs{width:100%}.fuDate{flex-basis:50px}}
+.fuCalled{background:#fff;border:1px solid #2456C8;color:#2456C8;border-radius:20px;padding:6px 12px;font-size:12.5px;font-weight:700}
+.tabBar,.moreSheet{display:none}
+.tabBar .navBadge{margin-left:4px;padding:0 5px}
+.navBadge{display:inline-block;background:#A8453A;color:#fff;border-radius:10px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:8px}
+@media (max-width:760px){
+  .sideBar nav{display:none !important}
+  .sideFoot{margin-left:auto}
+  .tabBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#101B2D;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+  .tabBar button{flex:1;white-space:nowrap;font-size:11.5px !important;background:none;border:none;color:#EDEDE8;opacity:.7;font-size:12px;font-weight:700;padding:9px 2px;border-radius:8px;min-height:48px}
+  .tabBar button[data-on="true"]{opacity:1;background:#2456C8}
+  .moreSheet{display:block;position:fixed;left:0;right:0;bottom:62px;z-index:49;background:#fff;border-top:1px solid #E3E1D9;box-shadow:0 -8px 24px rgba(16,27,45,.18);padding:10px 14px;border-radius:14px 14px 0 0}
+  .moreSheet button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #E3E1D9;padding:14px 4px;font-size:15.5px;font-weight:700;color:#101B2D}
+  .moreSheet button:last-child{border-bottom:none}
+  main{padding-bottom:90px !important}
+}
+@media (max-width:760px){
+  table.rr,table.shTable{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  main{min-width:0;overflow-x:hidden}
+}

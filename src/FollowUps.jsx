@@ -16,6 +16,7 @@ import "./followUps.css";
    so the board and this list always agree.
    ============================================================ */
 
+const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const dayDiff = (iso) => {
   const a = new Date(iso + "T12:00:00"), b = new Date(todayISO() + "T12:00:00");
   return Math.round((a - b) / 86400000);
@@ -135,7 +136,7 @@ export default function FollowUps({ userId, notify, onGo, top }) {
             {rows.map((it) => {
               const bd = bigDate(it.date);
               return (
-                <div key={it.table + it.id} className={"fuRow " + id} onClick={() => onGo(it.view, it.view === "opps" ? null : it.id)}>
+                <div key={it.table + it.id} className={"fuRow " + id} onClick={() => onGo(it.view, it.id)}>
                   <div className="fuDate"><span>{bd.dow}</span><b>{bd.md}</b></div>
                   <div className="fuMain">
                     <div className="fuTop"><span className={"tag kind " + it.type}>{it.kind}</span><span className={"fuWhen " + id}>{whenWord(it.date)}{it.time ? ` · ${new Date("2000-01-01T" + it.time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}</span></div>
@@ -144,6 +145,7 @@ export default function FollowUps({ userId, notify, onGo, top }) {
                   </div>
                   <div className="fuActs">
                     <QuickActions phone={it.phone} email={it.email} small />
+                    <button className="fuCalled" onClick={(e) => { e.stopPropagation(); act(it, plusDays(3)); }} title="Log a call today and set the next follow-up in 3 days">Called · next in 3 days</button>
                     <FollowUpQuick compact onDone={() => act(it, null)} onNext={(x) => act(it, x)} />
                   </div>
                 </div>
@@ -154,4 +156,16 @@ export default function FollowUps({ userId, notify, onGo, top }) {
       })}
     </div>
   );
+}
+
+// number of follow-ups due today or overdue (for the tab badge)
+export async function countDue() {
+  const t = todayISO();
+  const [c, b, d] = await Promise.all([
+    supabase.from("contacts").select("id", { count: "exact", head: true }).lte("follow_up_date", t),
+    supabase.from("buyers").select("id, data"),
+    supabase.from("deals").select("id, data"),
+  ]);
+  const n = (rows, skipClosed) => (rows || []).filter((r) => r.data?.followUpDate && r.data.followUpDate <= t && !(skipClosed && r.data.stage === "Closed")).length;
+  return (c.count || 0) + n(b.data) + n(d.data, true);
 }

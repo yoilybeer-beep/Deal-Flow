@@ -7,7 +7,7 @@ import Contacts, { contactMatches, matchingNote } from "./Contacts";
 import Team from "./Team";
 import Opportunities, { OPPS_PREFIX } from "./Opportunities";
 import DevelopmentLeads from "./DevelopmentLeads";
-import FollowUps from "./FollowUps";
+import FollowUps, { countDue } from "./FollowUps";
 import ExcelUnderwriting from "./ExcelUnderwriting";
 import RentalUW, { isRentalModel } from "./RentalUW";
 import { ClassicUnderwriting, classicBlankModel, classicModelFromDeal } from "./ClassicUW";
@@ -1128,12 +1128,13 @@ function Underwriting({ initialModel, onExit, onClassic, notify, userId, userNam
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {onExit && <button className="ghost" onClick={onExit}>← Back to deal</button>}
-          <button className="ghost" onClick={() => { const bm = blankModel(); fitAt.current = runCalc(bm).totalBSF; setM(bm); }}>New</button>
-          {onClassic && <button className="ghost" onClick={() => onClassic(m)} title="Same inputs in the previous (classic) model, for comparison">Compare in Classic UW</button>}
-          <button className="ghost" data-on={!!m.isPublic} onClick={() => set("isPublic", !m.isPublic)}>
-            {m.isPublic ? "Published ✓" : "Private"}
-          </button>
           <button className="ghost" onClick={() => setSheet(true)}>Report / PDF</button>
+          <details className="moreMenu"><summary className="ghost">More</summary>
+            <div className="moreMenuBody">
+              <button className="ghost" onClick={() => { const bm = blankModel(); fitAt.current = runCalc(bm).totalBSF; setM(bm); }}>New</button>
+              {onClassic && <button className="ghost" onClick={() => onClassic(m)} title="Same inputs in the previous (classic) model, for comparison">Compare in Classic UW</button>}
+              <button className="ghost" data-on={!!m.isPublic} onClick={() => set("isPublic", !m.isPublic)}>{m.isPublic ? "Published ✓" : "Private"}</button>
+            </div></details>
           <button className="primary" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save model"}</button>
         </div>
       </header>
@@ -2074,7 +2075,7 @@ function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwrite
   const [bTypes, setBTypes] = useState([]);
   const [bCold, setBCold] = useState(false);   // only buyers not contacted in 30+ days   // "what they buy" filter, multi-select, matches ANY
   const [importMsg, setImportMsg] = useState("");
-  const [dealLayout, setDealLayout] = useState(() => localStorage.getItem("dealLayout") || "board");
+  const [dealLayout, setDealLayout] = useState(() => localStorage.getItem("dealLayout") || (window.innerWidth <= 760 ? "list" : "board"));
   const [dragId, setDragId] = useState(null);
   const fileRef = useRef(null);
   const pickLayout = (l) => { setDealLayout(l); try { localStorage.setItem("dealLayout", l); } catch (e) {} };
@@ -3208,9 +3209,13 @@ function Shell({ user }) {
 
   const canDevelop = role === "admin" || role === "member";
   const NAV = [["followups", "Follow-ups"], ["opps", "New Opportunities"], ["deals", "Deals"], ["buyers", "People"],
-    ["_", "Tools"], ...(canDevelop ? [["development", "Development Leads"]] : []), ["zcalc", "Zoning calc"], ["uw", "Underwriting"], ["uwc", "Classic UW"], ["rent", "Rental UW"], ["home", "Home"],
+    ["_", "Tools"], ...(canDevelop ? [["development", "Development Leads"]] : []), ["zcalc", "Zoning calc"], ["uw", "Underwriting"], ["uwc", "Classic UW"], ["rent", "Rental UW"],
     ...(role === "admin" ? [["team", "Team"]] : [])];
   const [sellerMode, setSellerMode] = useState(false);
+  const [dueN, setDueN] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => { let on = true; countDue().then((n) => on && setDueN(n)).catch(() => {}); return () => { on = false; }; }, [view, userId]);
+  useEffect(() => { setMoreOpen(false); }, [view]);
   const isPeople = view === "buyers" || view === "contacts";
   const PeopleTabs = () => (
     <div className="peopleTabs">
@@ -3234,7 +3239,7 @@ function Shell({ user }) {
           <nav>
             {NAV.map(([id, label]) => id === "_" ? <div key={id} className="navGroup">{label}</div> : (
               <button key={id} className="navBtn" data-on={view === id || (id === "buyers" && isPeople)}
-                onClick={() => { if (id === "uw" || id === "rent") setReturnTo(null); if (id === "uwc") setClassic((p) => ({ ...p, n: p.n + 1, back: null })); go(id); }}>{label}</button>
+                onClick={() => { if (id === "uw" || id === "rent") setReturnTo(null); if (id === "uwc") setClassic((p) => ({ ...p, n: p.n + 1, back: null })); go(id); }}>{label}{id === "followups" && dueN > 0 ? <span className="navBadge">{dueN}</span> : null}</button>
             ))}
           </nav>
           <div className="sideFoot">
@@ -3316,7 +3321,7 @@ function Shell({ user }) {
 
           {view === "followups" && <FollowUps userId={userId} notify={notify} onGo={go} top={<HomeSearch onOpen={go} />} />}
 
-          {view === "opps" && <Opportunities userId={userId} userName={displayName} notify={notify} onGo={go} />}
+          {view === "opps" && <Opportunities userId={userId} userName={displayName} notify={notify} onGo={go} openId={openTarget?.view === "opps" ? openTarget.id : null} onOpened={() => setOpenTarget(null)} />}
 
           {view === "development" && canDevelop && <DevelopmentLeads key={userId} userId={userId}
             accountLabel={user.email || displayName} onDraft={goFromResearch} />}
@@ -3369,6 +3374,18 @@ function Shell({ user }) {
             />
           )}
         </main>
+        <div className="tabBar" role="navigation" aria-label="Main">
+          {[["followups", "Follow-ups"], ["opps", "Opportunities"], ["deals", "Deals"], ["buyers", "People"]].map(([id, label]) => (
+            <button key={id} data-on={view === id || (id === "buyers" && isPeople)} onClick={() => go(id)}>{label}{id === "followups" && dueN > 0 ? <span className="navBadge">{dueN}</span> : null}</button>
+          ))}
+          <button data-on={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>More</button>
+        </div>
+        {moreOpen && <div className="moreSheet">
+          {NAV.filter(([id]) => !["followups", "opps", "deals", "buyers", "_"].includes(id)).map(([id, label]) => (
+            <button key={id} onClick={() => { if (id === "uw" || id === "rent") setReturnTo(null); if (id === "uwc") setClassic((p) => ({ ...p, n: p.n + 1, back: null })); go(id); }}>{label}</button>
+          ))}
+          <button onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>}
       </div>
     </>
   );
@@ -3610,6 +3627,10 @@ input:focus,select:focus,textarea:focus{border-color:${BLUE};box-shadow:0 0 0 3p
 .appShell{display:flex;min-height:100vh}
 .sideBar{width:210px;flex-shrink:0;background:${INK};color:#EDEDE8;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
 .sideBar nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.moreMenu{position:relative}
+.moreMenu summary{list-style:none;cursor:pointer;display:inline-block}
+.moreMenu summary::-webkit-details-marker{display:none}
+.moreMenuBody{position:absolute;right:0;top:100%;margin-top:6px;z-index:20;background:#fff;border:1px solid #E3E1D9;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:190px;box-shadow:0 8px 24px rgba(16,27,45,.15)}
 .peopleTabs{display:flex;gap:8px;margin-bottom:16px}
 .navGroup{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.4;padding:16px 12px 4px}
 .seeAll{padding:0 0 8px;color:#2456C8}

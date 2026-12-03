@@ -77,9 +77,12 @@ export default function RentalUW({ initialModel, onExit, notify, userId, userNam
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {onExit && <button className="ghost" onClick={onExit}>← Back to deal</button>}
-          <button className="ghost" onClick={() => setM(blankRental())}>New</button>
-          <button className="ghost" data-on={!!m.isPublic} onClick={() => set("isPublic", !m.isPublic)}>{m.isPublic ? "Published ✓" : "Private"}</button>
           <button className="ghost" onClick={() => setSheet(true)}>Report / PDF</button>
+          <details className="moreMenu"><summary className="ghost">More</summary>
+            <div className="moreMenuBody">
+              <button className="ghost" onClick={() => setM(blankRental())}>New</button>
+              <button className="ghost" data-on={!!m.isPublic} onClick={() => set("isPublic", !m.isPublic)}>{m.isPublic ? "Published ✓" : "Private"}</button>
+            </div></details>
           <button className="primary" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save model"}</button>
         </div>
       </header>

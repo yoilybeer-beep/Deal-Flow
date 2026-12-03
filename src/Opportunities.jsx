@@ -71,7 +71,7 @@ export default function Opportunities(props) {
   return props.userId ? <OpportunityWorkspace key={props.userId} {...props} /> : null;
 }
 
-function OpportunityWorkspace({ userId, userName, notify, onGo }) {
+function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened }) {
   const [loaded, setLoaded] = useState(false);
   const [loadErr, setLoadErr] = useState("");
   const [batches, setBatches] = useState([]);          // [{date, prospects}]
@@ -165,6 +165,13 @@ function OpportunityWorkspace({ userId, userName, notify, onGo }) {
         priority: !!researchTag(source), called: hasCall(entry), stage: prospectStage(entry, card.phone, people) };
     }).sort((a, b) => String(b.p.date).localeCompare(String(a.p.date)) || (a.p.rank || 0) - (b.p.rank || 0));
   }, [allP, crm, st.prospects]);
+  // arriving from the Follow-ups list: open that lead's card directly
+  useEffect(() => {
+    if (!openId || loaded !== true) return;
+    const c = crm.find((x) => x.id === openId);
+    if (c) { setTab("crm"); setForm({ ...c }); }
+    onOpened?.();
+  }, [openId, loaded, crm]);
   const byKey = useMemo(() => Object.fromEntries(boards.map((item) => [item.key, item])), [boards]);
   const saveCard = async (changes) => {
     const { key, card } = editor;
@@ -372,6 +379,9 @@ function OpportunityWorkspace({ userId, userName, notify, onGo }) {
             ))}
           </div>
           <div className="opBoardBar">
+            <select className="opMobSel" aria-label="Call activity" value={callFilter} onChange={(e) => { setCallFilter(e.target.value); setLane(""); }}>
+              {[["all", "All calls", found.length], ["called", "Called", calledCount], ["unlogged", "Not logged", found.length - calledCount]].map(([id, label, count]) => <option key={id} value={id}>{label} ({count})</option>)}
+            </select>
             <div className="opCallFilters" role="group" aria-label="Call activity">
               {[["all", "All", found.length], ["called", "Called", calledCount], ["unlogged", "Not logged", found.length - calledCount]].map(([id, label, count]) => (
                 <button className="chip small" type="button" key={id} data-on={callFilter === id} aria-pressed={callFilter === id} onClick={() => {
@@ -385,6 +395,9 @@ function OpportunityWorkspace({ userId, userName, notify, onGo }) {
           </div>
           {!boroughCounts[boroFilter] ? <div className="empty">No prospects in {boroFilter === "Other" ? "other areas" : boroFilter} yet.</div> : (
             <>
+              {!archived && <select className="opMobSel opStageSel" aria-label="Stage" value={selectedLane} onChange={(e) => setLane(e.target.value)}>
+                {ACTIVE_STAGES.map((stage) => <option key={stage} value={stage}>{stage} ({byStage[stage].length})</option>)}
+              </select>}
               {!archived && <div className="opLanePicker" role="group" aria-label="Prospect stages">
                 {ACTIVE_STAGES.map((stage) => (
                   <button key={stage} type="button" aria-pressed={selectedLane === stage} onClick={() => setLane(stage)}>
@@ -513,18 +526,18 @@ function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCa
         </div>
         <button className="opAdd opEditLink" type="button" onClick={() => onEdit(false)}>Edit card</button>
       </div>
-      <div className="opNums">
-        <div>
+      {(m.lot || m.aor) && <div className="opNums">
+        {m.lot ? <div>
           <span>Lot area</span>
           <div className="opLotValue">
-            <b>{sizeLabel(m.lot) || "—"}</b>
+            <b>{sizeLabel(m.lot)}</b>
             {dimensions.label && <>{" "}<small>({dimensions.label})</small></>}
           </div>
           {b.irregular_lot === true && <small>Irregular lot</small>}
           {lotEdited ? <small>Includes edits</small> : addressChanged && <small>Original parcel</small>}
-        </div>
-        <div><span>Buildable · this lot</span><b>{m.aor ? `~${sizeLabel(m.aor)}` : "—"}</b><small>{buildableEdited ? "Entered by you" : m.aor ? (addressChanged ? "Original parcel estimate" : "Est. as of right") : "Not available"}</small></div>
-      </div>
+        </div> : null}
+        {m.aor ? <div><span>Buildable · this lot</span><b>{`~${sizeLabel(m.aor)}`}</b><small>{buildableEdited ? "Entered by you" : (addressChanged ? "Original parcel estimate" : "Est. as of right")}</small></div> : null}
+      </div>}
       <div className="opCardFlags">
         {pick && <span className="opPick" title={pick}>Call First</span>}
         <span className="opCallFlag" data-called={called}>{called ? "✓ Called" : "Call not logged"}</span>
@@ -741,6 +754,7 @@ const OP_CSS = `
 .opCallFilters .chip{padding:6px 9px;min-height:34px;white-space:nowrap}
 .opArchive{border:1px solid ${LINE};background:#fff;color:${INK};min-height:34px;font-weight:700;border-radius:18px;padding:5px 10px;white-space:nowrap}
 .opLanePicker{display:none}
+.opMobSel{display:none}
 .opBoard{display:grid;grid-template-columns:repeat(5,minmax(206px,1fr));align-items:start;gap:8px;max-width:100%;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:10px;margin-bottom:14px}
 .opBoard[data-archive="true"]{grid-template-columns:repeat(auto-fit,minmax(206px,1fr))}
 .opLane{min-width:0;min-height:125px;background:#EFEBDF;border-radius:10px;padding:7px;scroll-snap-align:start}
@@ -866,7 +880,10 @@ const OP_CSS = `
   .opEditActs button{flex:1}
 }
 @media (max-width:820px){
-  .opLanePicker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:0 0 9px}
+  .opLanePicker{display:none !important}
+  .opCallFilters{display:none}
+  .opMobSel{display:block;min-height:42px;border:1px solid ${LINE};border-radius:8px;background:#fff;color:${INK};font-weight:700;padding:0 10px;font-size:14px;flex:1 1 0;min-width:0}
+  .opStageSel{width:100%;flex:none;margin:0 0 10px}
   .opLanePicker button{grid-column:span 2;padding:7px 4px;font-size:12px;min-height:38px}
   .opLanePicker button:nth-last-child(-n+2){grid-column:span 3}
   .opBoroughs button{flex:1 1 auto;padding:8px;font-size:13px}
