@@ -7,10 +7,12 @@ import {
   isMasterDescriptor,
   isSitePayload,
   isSiteRecord,
+  siteExportFilename,
   normalizeSiteName,
   WORKBOOK_FILENAME,
   workbookBytes,
 } from "./excelUnderwriting";
+import { prefillWorkbook } from "./prefillWorkbook";
 import "./excelUnderwriting.css";
 
 const MASTER_TABLE = "uw_excel_templates";
@@ -18,16 +20,17 @@ const DEALS_TABLE = "uw_excel_deals";
 const SITE_LIST_COLUMNS = "id,owner_id,site_name,byte_count,created_at,updated_at";
 const WorkbookGrid = lazy(() => import("./ExcelWorkbookGrid.jsx"));
 
-export default function ExcelUnderwriting({ userId, fallback = null, onExit = null }) {
+export default function ExcelUnderwriting({ userId, fallback = null, onExit = null, dealSeed = null, onSeedUsed = null }) {
   if (!userId) return fallback;
-  return <OwnerExcelUnderwriting key={userId} userId={userId} fallback={fallback} onExit={onExit} />;
+  return <OwnerExcelUnderwriting key={userId} userId={userId} fallback={fallback} onExit={onExit} dealSeed={dealSeed} onSeedUsed={onSeedUsed} />;
 }
 
 function sortSites(list) {
   return [...list].sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
 }
 
-function OwnerExcelUnderwriting({ userId, fallback, onExit }) {
+function OwnerExcelUnderwriting({ userId, fallback, onExit, dealSeed, onSeedUsed }) {
+  const [prefill, setPrefill] = useState(null);
   // status: "loading" | "ready" | "none" | "error"
   const [status, setStatus] = useState("loading");
   const [masterBytes, setMasterBytes] = useState(null);
@@ -71,10 +74,18 @@ function OwnerExcelUnderwriting({ userId, fallback, onExit }) {
         ? sortSites(dealsRes.data.filter((row) => isSiteRecord(row, userId)))
         : [];
       setMasterBytes(bytes);
-      setActiveBytes(bytes);
+      let start = bytes, startName = "";
+      if (dealSeed) {
+        try {
+          const r = prefillWorkbook(bytes, dealSeed);
+          if (r.filled.length) { start = r.bytes; startName = normalizeSiteName(dealSeed.address || ""); setPrefill({ bytes: r.bytes, name: dealSeed.address, filled: r.filled, seed: dealSeed }); }
+        } catch { /* open the plain master */ }
+        onSeedUsed?.();
+      }
+      setActiveBytes(start);
       setSites(validSites);
       setActiveSiteId(null);
-      setSiteName("");
+      setSiteName(startName);
       setSavedSiteName("");
       setSavedAt(null);
       setWorkbookKey((k) => k + 1);
@@ -261,6 +272,14 @@ function OwnerExcelUnderwriting({ userId, fallback, onExit }) {
   }
 
   return (
+    <>
+    {prefill && !activeSiteId && (
+      <div className="uwPrefill">
+        <div><strong>Prefilled for {prefill.name}</strong>
+          <span>{[prefill.seed.lotSf ? `Lot ${Number(prefill.seed.lotSf).toLocaleString("en-US")} SF` : "", prefill.seed.buildableSf ? `Buildable ${Number(prefill.seed.buildableSf).toLocaleString("en-US")} SF` : "", prefill.seed.far ? `FAR ${prefill.seed.far}` : ""].filter(Boolean).join(" · ")}</span></div>
+        <button type="button" className="xlBtn" onClick={() => downloadExcelBytes(prefill.bytes, siteExportFilename(prefill.name))}>Download for Excel ↓</button>
+      </div>
+    )}
     <Suspense fallback={<div className="uwExcelLoading" role="status">Opening spreadsheet…</div>}>
       <WorkbookGrid
         key={workbookKey}
@@ -282,5 +301,6 @@ function OwnerExcelUnderwriting({ userId, fallback, onExit }) {
         onExit={onExit}
       />
     </Suspense>
+    </>
   );
 }

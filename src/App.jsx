@@ -3176,8 +3176,14 @@ function Shell({ user }) {
   const toastTimer = useRef(null);
   const notify = (m) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 4000); };
 
+  const [uwSeed, setUwSeed] = useState(null);
   const underwriteDeal = (deal) => {
-    setUwModel(modelFromDeal(deal));
+    const m = modelFromDeal(deal);
+    const far = N(m.bonusFar) > 0 ? N(m.bonusFar) : N(m.far);
+    const buildable = N(deal.buildableSf) > 0 ? N(deal.buildableSf) : Math.round(N(m.lotSF) * far);
+    setUwSeed({ address: deal.address || "", cityState: deal.borough ? deal.borough + " NY" : "", area: deal.neighborhood || "",
+      lotSf: N(m.lotSF) || "", buildableSf: buildable || "", far: far || "", price: N(deal.askingPrice) || "" });
+    setUwModel(m);
     setReturnTo("deals");
     setView("uw");
   };
@@ -3350,6 +3356,8 @@ function Shell({ user }) {
             <ExcelUnderwriting
               key={userId || "uw"}
               userId={userId}
+              dealSeed={uwSeed}
+              onSeedUsed={() => setUwSeed(null)}
               onExit={returnTo ? () => { setView(returnTo); setReturnTo(null); } : null}
               fallback={
                 <Underwriting
