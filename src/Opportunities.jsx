@@ -452,7 +452,7 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
                     <span className="opCst" data-s={c.status}>{c.status}</span>
                   </div>
                   <div className="opLeadSub">{c.address || "No address"}{p ? ` · #${p.rank} ${dayLabel(p.date)}` : ""}</div>
-                  {c.callbackAt && <div className={"followTag " + (ds === "overdue" ? "overdue" : ds === "today" ? "due" : "upcoming")}>Call back {whenLabel(c.callbackAt)}{ds === "overdue" ? " · overdue" : ""}</div>}
+                  {c.callbackAt && <div className={"followTag " + (ds === "overdue" ? "overdue" : ds === "today" ? "due" : "upcoming")}>Follow-up {whenLabel(c.callbackAt)}{ds === "overdue" ? " · overdue" : ""}</div>}
                   {c.notes?.[0] && <div className="lastNote"><b>{noteTime(c.notes[0].noted_at)}</b>{c.notes[0].body}</div>}
                   <QuickActions phone={c.phone} email={c.email} small />
                 </div>
@@ -553,7 +553,7 @@ function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCa
         {phone && <a className="opAdd opPhoneCall" href={`tel:${phone}`}>Call</a>}
       </div>
       {Number(values.askingPrice) > 0 && <div className="opMeta opAsking">Ask ${fmt(values.askingPrice)}{Object.hasOwn(edits, "askingPrice") ? " · entered by you" : ""}</div>}
-      {callback && <div className="followTag">Call back {whenLabel(callback.callbackAt)}</div>}
+      {callback && <div className="followTag">Follow-up {whenLabel(callback.callbackAt)}</div>}
       <div className="opCardBtns">
         {!called && active && (waiting || stage === "Called"
           ? <button className="opMark" type="button" onClick={() => onStatus("Called")}>Mark Called</button>
@@ -678,7 +678,7 @@ function ContactCard({ f, setF, prospects, byKey, onSave, onBack, onAddNote, onE
       </div>
 
       <div className="fgroup">
-        <div className="ftitle">Call back</div>
+        <div className="ftitle">Follow-up</div>
         {f.callbackAt && <div className={"followTag inForm " + (ds === "overdue" ? "overdue" : ds === "today" ? "due" : "upcoming")}>{whenLabel(f.callbackAt)}{ds === "overdue" ? " · overdue" : ""}</div>}
         <div className="opQuick">
           <button className="mini" onClick={() => setCb(plus("tomorrow"))}>Tomorrow</button>

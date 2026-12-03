@@ -45,3 +45,9 @@
   table.rr,table.shTable{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
   main{min-width:0;overflow-x:hidden}
 }
+
+.xlBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #e3e7ee}
+.xlBar input{flex:1;min-width:200px;padding:11px 12px;border:1px solid #cbd2dc;border-radius:10px;font-size:15px}
+.xlBtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;background:#14284b;color:#fff;border:0;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+.xlGhost{background:none;border:0;color:#5b6678;font-size:13px;padding:8px}
+.xlErr{width:100%;color:#b42318;font-size:13px}

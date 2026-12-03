@@ -9,6 +9,7 @@ import Opportunities, { OPPS_PREFIX } from "./Opportunities";
 import DevelopmentLeads from "./DevelopmentLeads";
 import FollowUps, { countDue } from "./FollowUps";
 import ExcelUnderwriting from "./ExcelUnderwriting";
+import OpenInExcel from "./OpenInExcel";
 import RentalUW, { isRentalModel } from "./RentalUW";
 import { ClassicUnderwriting, classicBlankModel, classicModelFromDeal } from "./ClassicUW";
 import { blankRental, newUnit, typicalExpenses } from "./rentalCalc";
@@ -187,10 +188,10 @@ function followUpStatus(dateStr) {
   if (isNaN(due.getTime())) return null;
   const days = Math.round((due - today) / 86400000);
   if (days < 0) return { cls: 'overdue', label: `Overdue ${Math.abs(days)}d`, days };
-  if (days === 0) return { cls: 'due', label: 'Follow up today', days };
-  if (days === 1) return { cls: 'soon', label: 'Follow up tomorrow', days };
-  if (days <= 7) return { cls: 'soon', label: `Follow up in ${days}d`, days };
-  return { cls: 'upcoming', label: `Follow up ${due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, days };
+  if (days === 0) return { cls: 'due', label: 'Follow-up today', days };
+  if (days === 1) return { cls: 'soon', label: 'Follow-up tomorrow', days };
+  if (days <= 7) return { cls: 'soon', label: `Follow-up in ${days}d`, days };
+  return { cls: 'upcoming', label: `Follow-up ${due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, days };
 }
 
 // Auto-match: a buyer fits when nothing in their buy box rules the deal out
@@ -3343,6 +3344,7 @@ function Shell({ user }) {
             />
           )}
 
+          {view === "uw" && userId && <OpenInExcel userId={userId} />}
           {view === "uw" && (
             <ExcelUnderwriting
               key={userId || "uw"}
