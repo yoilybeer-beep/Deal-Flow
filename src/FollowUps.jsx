@@ -41,7 +41,7 @@ const SECTIONS = [
 ];
 const FILTERS = [["all", "All"], ["opportunity", "Opportunities"], ["contact", "Contacts"], ["buyer", "Buyers"], ["deal", "Deals"]];
 
-export default function FollowUps({ userId, notify, onGo, top }) {
+export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange }) {
   const [items, setItems] = useState(null);
   const [err, setErr] = useState("");
   const [filter, setFilter] = useState("all");
@@ -107,6 +107,7 @@ export default function FollowUps({ userId, notify, onGo, top }) {
     setItems((list) => (nextDate
       ? list.map((x) => (x.table === it.table && x.id === it.id ? { ...x, date: nextDate } : x)).sort((a, z) => a.date.localeCompare(z.date))
       : list.filter((x) => !(x.table === it.table && x.id === it.id))));
+    onFollowUpChange?.();
     notify?.(nextDate ? `${it.title}: next follow-up ${shortDay(nextDate)}` : `${it.title}: follow-up done ✓`);
   };
 
@@ -136,7 +137,7 @@ export default function FollowUps({ userId, notify, onGo, top }) {
             {rows.map((it) => {
               const bd = bigDate(it.date);
               return (
-                <div key={it.table + it.id} className={"fuRow " + id} onClick={() => onGo(it.view, it.id)}>
+                <div key={it.table + it.id} className={"fuRow " + id} onClick={() => onGo(it.view, it.id, "followups")}>
                   <div className="fuDate"><span>{bd.dow}</span><b>{bd.md}</b></div>
                   <div className="fuMain">
                     <div className="fuTop"><span className={"tag kind " + it.type}>{it.kind}</span><span className={"fuWhen " + id}>{whenWord(it.date)}{it.time ? ` · ${new Date("2000-01-01T" + it.time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}</span></div>

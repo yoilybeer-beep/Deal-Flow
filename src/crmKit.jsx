@@ -131,15 +131,15 @@ const isoPlus = (n) => {
 const nextMonday = () => { const d = new Date(); const add = ((8 - d.getDay()) % 7) || 7; return isoPlus(add); };
 export const shortDay = (iso) => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
 
-export function FollowUpQuick({ onDone, onNext, compact, dark }) {
+export function FollowUpQuick({ onDone, onNext, compact, dark, hasDate = true }) {
   const [open, setOpen] = useState(false);
   const stop = (e) => e.stopPropagation();
   const pick = (iso) => { setOpen(false); if (iso) onNext(iso); };
   return (
     <div className={"fuq" + (compact ? " compact" : "") + (dark ? " dark" : "")} onClick={stop}>
       <div className="fuqBtns">
-        <button className="fuqDone" onClick={() => onDone()}>✓ Done</button>
-        <button className="fuqNext" data-on={open} onClick={() => setOpen(!open)}>Next follow-up…</button>
+        {hasDate && <button className="fuqDone" onClick={() => onDone()}>✓ Done</button>}
+        <button className="fuqNext" data-on={open} onClick={() => setOpen(!open)}>{hasDate ? "Next follow-up…" : "Set follow-up…"}</button>
       </div>
       {open && (
         <div className="fuqPick">

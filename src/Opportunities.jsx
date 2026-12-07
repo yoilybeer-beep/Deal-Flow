@@ -71,7 +71,7 @@ export default function Opportunities(props) {
   return props.userId ? <OpportunityWorkspace key={props.userId} {...props} /> : null;
 }
 
-function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened }) {
+function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened, onReturn, returnLabel, onFollowUpChange }) {
   const [loaded, setLoaded] = useState(false);
   const [loadErr, setLoadErr] = useState("");
   const [batches, setBatches] = useState([]);          // [{date, prospects}]
@@ -223,10 +223,11 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
       ? await supabase.from("contacts").insert({ id, ...row, owner_id: userId, is_public: false })
       : await supabase.from("contacts").update(row).eq("id", id);
     if (error) { notify?.(error.message || "Couldn't save the contact."); return null; }
-    putState((s) => ({ ...s, contacts: { ...s.contacts, [id]: { ...s.contacts[id], role: f.role, status: f.status || "Lead", callbackAt: f.callbackAt || "", prospectKey: f.prospectKey || "" } } }));
+    await putState((s) => ({ ...s, contacts: { ...s.contacts, [id]: { ...s.contacts[id], role: f.role, status: f.status || "Lead", callbackAt: f.callbackAt || "", prospectKey: f.prospectKey || "" } } }));
     setContacts((cs) => isNew ? [{ id, ...row, owner_id: userId, converted_deal_id: null, contact_notes: [] }, ...cs] : cs.map((c) => (c.id === id ? { ...c, ...row } : c)));
     const saved = { ...f, id, name, area: row.area, address };
     setForm((cur) => (cur && (cur.id === f.id) ? { ...cur, id, name, area: row.area, address } : cur));
+    onFollowUpChange?.();
     if (!quiet) notify?.(isNew ? `${name} added.` : "Saved.");
     return saved;
   };
@@ -260,9 +261,11 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
     setForm((cur) => cur && ({ ...cur, notes: drop(cur.notes) }));
   };
   const removeContact = async (f) => {
-    if (!f.id) return setForm(null);
+    if (!f.id) return onReturn ? onReturn() : setForm(null);
     if (!window.confirm(`Remove ${f.name} from this list? (The contact stays in Contacts.)`)) return;
-    putState((s) => { const c = { ...s.contacts }; delete c[f.id]; return { ...s, contacts: c }; });
+    await putState((s) => { const c = { ...s.contacts }; delete c[f.id]; return { ...s, contacts: c }; });
+    onFollowUpChange?.();
+    if (onReturn) return onReturn();
     setForm(null);
   };
 
@@ -343,8 +346,8 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
     <div className="op">
       <style>{OP_CSS}</style>
       <ContactCard f={form} setF={setForm} prospects={boards} byKey={byKey}
-        onSave={async () => { const s = await saveContact(form); if (s) setForm(null); }}
-        onBack={() => setForm(null)} onAddNote={(body) => addNote(form, body)}
+        onSave={async () => { const s = await saveContact(form); if (s) { if (onReturn) onReturn(); else setForm(null); } }}
+        onBack={() => { if (onReturn) onReturn(); else setForm(null); }} backLabel={returnLabel} onAddNote={(body) => addNote(form, body)}
         onEditNote={(nid, body) => editNote(form.id, nid, body)} onDelNote={(nid) => delNote(form.id, nid)}
         onConvert={() => convertToDeal(form)} onRemove={() => removeContact(form)} />
     </div>
@@ -633,7 +636,7 @@ function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCa
   );
 }
 
-function ContactCard({ f, setF, prospects, byKey, onSave, onBack, onAddNote, onEditNote, onDelNote, onConvert, onRemove }) {
+function ContactCard({ f, setF, prospects, byKey, onSave, onBack, backLabel, onAddNote, onEditNote, onDelNote, onConvert, onRemove }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(null);   // {id, body}
@@ -645,7 +648,7 @@ function ContactCard({ f, setF, prospects, byKey, onSave, onBack, onAddNote, onE
   return (
     <div className="opForm">
       <div className="opFormHead">
-        <button className="ghost small" onClick={onBack}>← Back</button>
+        <button className="ghost small" onClick={onBack}>{backLabel || "← Back"}</button>
         <h1>{f.id ? f.name || "Contact" : "New lead"}</h1>
       </div>
 

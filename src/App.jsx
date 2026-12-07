@@ -2061,7 +2061,7 @@ const blankBuyer = () => ({
   followUpDate: "", lastContacted: "",
 });
 
-function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwriteClassic, userId, userName, openId, onOpened, draftSeed }) {
+function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwriteClassic, userId, userName, openId, onOpened, draftSeed, onReturn, returnLabel, onFollowUpChange }) {
   const [deals, setDeals] = useState([]);
   const [buyers, setBuyers] = useState([]);
   const [loaded, setLoaded] = useState(false);
@@ -2115,15 +2115,17 @@ function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwrite
     if (!dealForm.address.trim()) return;
     const rec = { ...dealForm, ownerName: dealForm.ownerName || userName };
     const exists = deals.some((d) => d.id === rec.id);
-    setDeals(exists ? deals.map((d) => (d.id === rec.id ? rec : d)) : [rec, ...deals]);
-    setDealForm(null);
     const { error } = await supabase.from("deals").upsert({
       id: rec.id, data: rec, owner_id: rec._owner || userId, is_public: !!rec.isPublic, updated_at: new Date().toISOString(),
     });
     if (error) return notify?.(error.message || "Save failed.");
+    setDeals(exists ? deals.map((d) => (d.id === rec.id ? rec : d)) : [rec, ...deals]);
+    onFollowUpChange?.();
     const base = rec.isPublic ? "Deal saved and published to the team." : "Deal saved — visible only to you.";
     const c = await autoContact(sellerFromDeal(rec), userId);
     notify?.(base + contactNote(c, rec.contactName || "Seller"));
+    if (onReturn) return onReturn();
+    setDealForm(null);
   };
   // stage change from the board (dropdown or drag) saves right away
   const setStage = async (d, stage) => {
@@ -2141,19 +2143,23 @@ function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwrite
     if (!mine) return notify?.("Only the person who added this deal can change its follow-up.");
     const patch = { followUpDate: nextDate || "", lastFollowUp: todayISO() };
     const saved = deals.find((x) => x.id === d.id);
-    if (dealForm && dealForm.id === d.id) setDealForm((f) => ({ ...f, ...patch }));
+    const inForm = dealForm && dealForm.id === d.id;
+    if (inForm) setDealForm((f) => ({ ...f, ...patch }));
     if (!saved) return;   // a new, unsaved deal: the form keeps it until Save
-    const rec = { ...saved, ...patch };
+    const rec = { ...(inForm ? dealForm : saved), ...patch };
     setDeals(deals.map((x) => (x.id === d.id ? rec : x)));
     const { error } = await supabase.from("deals").update({ data: rec, updated_at: new Date().toISOString() }).eq("id", d.id);
+    if (!error) onFollowUpChange?.();
     notify?.(error ? (error.message || "Couldn't update the follow-up.") : nextDate ? `Next follow-up: ${shortDay(nextDate)}` : "Follow-up done ✓");
   };
   const deleteDeal = async (id) => {
     const d = deals.find((x) => x.id === id);
     if (d?.photos) for (const p of d.photos) await photoDel(p);
     setDeals(deals.filter((x) => x.id !== id));
-    setDealForm(null);
     await supabase.from("deals").delete().eq("id", id);
+    onFollowUpChange?.();
+    if (onReturn) return onReturn();
+    setDealForm(null);
   };
 
   const saveBuyer = async (draft, keepOpen) => {
@@ -2161,19 +2167,24 @@ function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwrite
     if (!src.name.trim()) return;
     const rec = { ...src, ownerName: src.ownerName || userName };
     const exists = buyers.some((b) => b.id === rec.id);
-    setBuyers(exists ? buyers.map((b) => (b.id === rec.id ? rec : b)) : [rec, ...buyers]);
-    if (keepOpen) setBuyerForm(rec); else setBuyerForm(null);
     const { error } = await supabase.from("buyers").upsert({
       id: rec.id, data: rec, owner_id: rec._owner || userId, is_public: !!rec.isPublic, updated_at: new Date().toISOString(),
     });
     if (error) return notify?.(error.message || "Save failed.");
+    setBuyers(exists ? buyers.map((b) => (b.id === rec.id ? rec : b)) : [rec, ...buyers]);
+    onFollowUpChange?.();
     const c = await autoContact(personFromBuyer(rec), userId);
     notify?.((keepOpen ? "Call logged." : "Buyer saved.") + contactNote(c, rec.name));
+    if (keepOpen) return setBuyerForm(rec);
+    if (onReturn) return onReturn();
+    setBuyerForm(null);
   };
   const deleteBuyer = async (id) => {
     setBuyers(buyers.filter((b) => b.id !== id));
-    setBuyerForm(null);
     await supabase.from("buyers").delete().eq("id", id);
+    onFollowUpChange?.();
+    if (onReturn) return onReturn();
+    setBuyerForm(null);
   };
 
   const handleCsv = (file) => {
@@ -2356,7 +2367,7 @@ function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwrite
     <>
       <DealForm
         deal={dealForm} setDeal={setDealForm} buyers={buyers}
-        onSave={saveDeal} onCancel={() => setDealForm(null)}
+        onSave={saveDeal} onCancel={onReturn || (() => setDealForm(null))} cancelLabel={returnLabel}
         onDelete={() => deleteDeal(dealForm.id)}
         onShare={() => setShareFor(dealForm)}
         onUnderwrite={() => onUnderwrite(dealForm)}
@@ -2443,7 +2454,7 @@ function DealDesk({ view, notify, onUnderwrite, onUnderwriteRental, onUnderwrite
 
   if (view === "buyers" && buyerForm) return (
     <BuyerForm buyer={buyerForm} setBuyer={setBuyerForm} onSave={() => saveBuyer()} onLogCall={(b) => saveBuyer(b, true)}
-      onCancel={() => setBuyerForm(null)} onDelete={() => deleteBuyer(buyerForm.id)}
+      onCancel={onReturn || (() => setBuyerForm(null))} cancelLabel={returnLabel} onDelete={() => deleteBuyer(buyerForm.id)}
       isNew={!buyers.some((b) => b.id === buyerForm.id)}
       mine={!buyerForm._owner || buyerForm._owner === userId} />
   );
@@ -2596,7 +2607,7 @@ function lotFields(hit, lot) {
   };
 }
 
-function DealForm({ deal, setDeal, buyers, onSave, onCancel, onDelete, onShare, onUnderwrite, onUnderwriteRental, onUnderwriteClassic, isNew, mine = true, notify, onFollow }) {
+function DealForm({ deal, setDeal, buyers, onSave, onCancel, cancelLabel, onDelete, onShare, onUnderwrite, onUnderwriteRental, onUnderwriteClassic, isNew, mine = true, notify, onFollow }) {
   const touched = useRef(new Set());   // fields typed by hand in this visit: a lookup never overwrites them
   const set = (k) => (e) => { touched.current.add(k); setDeal({ ...deal, [k]: e.target.value }); };
 
@@ -2703,7 +2714,7 @@ function DealForm({ deal, setDeal, buyers, onSave, onCancel, onDelete, onShare, 
           <button className="ghost" onClick={onUnderwrite} disabled={!deal.address.trim()}>Underwrite →</button>
           {onUnderwriteRental && <button className="ghost" onClick={onUnderwriteRental} disabled={!deal.address.trim()}>Rental UW →</button>}
           {onUnderwriteClassic && <button className="ghost" onClick={onUnderwriteClassic} disabled={!deal.address.trim()} title="Previous development model, compare only">Classic UW</button>}
-          <button className="ghost" onClick={onCancel}>{mine ? "Cancel" : "Back"}</button>
+          <button className="ghost" onClick={onCancel}>{cancelLabel || (mine ? "Cancel" : "Back")}</button>
           {mine && <button className="primary" onClick={onSave} disabled={!deal.address.trim()}>Save deal</button>}
         </div>
       </header>
@@ -2884,10 +2895,11 @@ function DealForm({ deal, setDeal, buyers, onSave, onCancel, onDelete, onShare, 
             </div>
             <Fld label="Comments" wide><textarea rows={3} value={deal.followUpNotes || ""} onChange={set("followUpNotes")} placeholder="What to check on, who to call, where things stand…" /></Fld>
             {followUpStatus(deal.followUpDate) && (
-              <>
-                <div className={"followTag inForm " + followUpStatus(deal.followUpDate).cls}>● {followUpStatus(deal.followUpDate).label}</div>
-                {mine && <FollowUpQuick onDone={() => onFollow(null)} onNext={(x) => onFollow(x)} />}
-              </>
+              <div className={"followTag inForm " + followUpStatus(deal.followUpDate).cls}>● {followUpStatus(deal.followUpDate).label}</div>
+            )}
+            {mine && <FollowUpQuick hasDate={!!deal.followUpDate} onDone={() => onFollow(null)} onNext={(x) => onFollow(x)} />}
+            {deal.followUpDate && stageOf(deal) === "Closed" && (
+              <div className="rowSub" style={{ marginTop: 6 }}>Closed deals stay off the Follow-ups list — move the stage to show it there.</div>
             )}
           </div>
         </div>
@@ -2928,7 +2940,7 @@ function DealForm({ deal, setDeal, buyers, onSave, onCancel, onDelete, onShare, 
   );
 }
 
-function BuyerForm({ buyer, setBuyer, onSave, onLogCall, onCancel, onDelete, isNew, mine = true }) {
+function BuyerForm({ buyer, setBuyer, onSave, onLogCall, onCancel, cancelLabel, onDelete, isNew, mine = true }) {
   const set = (k) => (e) => setBuyer({ ...buyer, [k]: e.target.value });
   const [arm, setArm] = useState(false);
   const [callNote, setCallNote] = useState("");
@@ -2952,7 +2964,7 @@ function BuyerForm({ buyer, setBuyer, onSave, onLogCall, onCancel, onDelete, isN
         <h1>{isNew ? "New buyer" : buyer.name || "Edit buyer"}</h1>
         <div style={{ display: "flex", gap: 8 }}>
           {!isNew && mine && <button className="danger" onClick={() => (arm ? onDelete() : setArm(true))}>{arm ? "Tap again to delete" : "Delete"}</button>}
-          <button className="ghost" onClick={onCancel}>{mine ? "Cancel" : "Back"}</button>
+          <button className="ghost" onClick={onCancel}>{cancelLabel || (mine ? "Cancel" : "Back")}</button>
           {mine && <button className="primary" onClick={onSave} disabled={!buyer.name.trim()}>Save buyer</button>}
         </div>
       </header>
@@ -2997,6 +3009,11 @@ function BuyerForm({ buyer, setBuyer, onSave, onLogCall, onCancel, onDelete, isN
             <LastContactedTag date={buyer.lastContacted} />
             {fu && <div className={"followTag " + fu.cls}>● {fu.label}</div>}
           </div>
+          {mine && (
+            <div style={{ marginBottom: 10 }}>
+              <FollowUpQuick hasDate={!!buyer.followUpDate} onDone={() => setBuyer({ ...buyer, followUpDate: "", lastContacted: todayISO() })} onNext={(x) => setBuyer({ ...buyer, followUpDate: x, lastContacted: todayISO() })} />
+            </div>
+          )}
           {mine && (
             <div className="noteAddRow">
               <input value={callNote} onChange={(e) => setCallNote(e.target.value)} placeholder="Quick note on the call (optional)"
@@ -3168,8 +3185,22 @@ function Shell({ user }) {
 
   const [view, setView] = useState("followups");     // home | deals | buyers | contacts | zcalc | uw | team
   const [openTarget, setOpenTarget] = useState(null);   // { view, id } to open one record after switching screens
-  const go = (v, id) => { setOpenTarget(id ? { view: v, id } : null); setView(v); window.scrollTo(0, 0); };
-  const goFromResearch = (v, draft) => { setOpenTarget({ view: v, draft }); setView(v); window.scrollTo(0, 0); };
+  const [recordReturnTo, setRecordReturnTo] = useState(null);
+  const go = (v, id, back = null) => {
+    setOpenTarget(id ? { view: v, id } : null);
+    setRecordReturnTo(id && back ? back : null);
+    setView(v);
+    window.scrollTo(0, 0);
+  };
+  const goFromResearch = (v, draft) => { setRecordReturnTo(null); setOpenTarget({ view: v, draft }); setView(v); window.scrollTo(0, 0); };
+  const returnBack = recordReturnTo ? () => {
+    const dest = recordReturnTo;
+    setRecordReturnTo(null);
+    setOpenTarget(null);
+    setView(dest);
+    window.scrollTo(0, 0);
+  } : null;
+  const returnLabel = recordReturnTo === "followups" ? "← Follow-ups" : null;
   const [uwModel, setUwModel] = useState(() => blankModel());
   const [returnTo, setReturnTo] = useState(null);
   const [toast, setToast] = useState("");
@@ -3221,6 +3252,7 @@ function Shell({ user }) {
   const [sellerMode, setSellerMode] = useState(false);
   const [dueN, setDueN] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
+  const refreshDue = () => countDue().then((n) => setDueN(n)).catch(() => {});
   useEffect(() => { let on = true; countDue().then((n) => on && setDueN(n)).catch(() => {}); return () => { on = false; }; }, [view, userId]);
   useEffect(() => { setMoreOpen(false); }, [view]);
   const isPeople = view === "buyers" || view === "contacts";
@@ -3321,14 +3353,14 @@ function Shell({ user }) {
           {(view === "deals" || view === "buyers" || view === "zcalc") && (
             <DealDesk view={view} notify={notify} onUnderwrite={underwriteDeal} onUnderwriteRental={underwriteRental} onUnderwriteClassic={underwriteClassic} userId={userId} userName={displayName}
               openId={openTarget?.view === view ? openTarget.id : null} draftSeed={openTarget?.view === view ? openTarget.draft : null}
-              onOpened={() => setOpenTarget(null)} />
+              onOpened={() => setOpenTarget(null)} onReturn={returnBack} returnLabel={returnLabel} onFollowUpChange={refreshDue} />
           )}
 
           {view === "team" && role === "admin" && <Team userId={userId} notify={notify} />}
 
-          {view === "followups" && <FollowUps userId={userId} notify={notify} onGo={go} top={<HomeSearch onOpen={go} />} />}
+          {view === "followups" && <FollowUps userId={userId} notify={notify} onGo={go} onFollowUpChange={refreshDue} top={<HomeSearch onOpen={(v, id) => go(v, id, "followups")} />} />}
 
-          {view === "opps" && <Opportunities userId={userId} userName={displayName} notify={notify} onGo={go} openId={openTarget?.view === "opps" ? openTarget.id : null} onOpened={() => setOpenTarget(null)} />}
+          {view === "opps" && <Opportunities userId={userId} userName={displayName} notify={notify} onGo={go} openId={openTarget?.view === "opps" ? openTarget.id : null} onOpened={() => setOpenTarget(null)} onReturn={returnBack} returnLabel={returnLabel} onFollowUpChange={refreshDue} />}
 
           {view === "development" && canDevelop && <DevelopmentLeads key={userId} userId={userId}
             accountLabel={user.email || displayName} onDraft={goFromResearch} userName={displayName}
@@ -3337,7 +3369,7 @@ function Shell({ user }) {
           {view === "contacts" && (
             <Contacts key={sellerMode ? "sellers" : "all"} initialType={sellerMode ? "owner" : undefined} notify={notify} userId={userId} userName={displayName} onGo={go}
               openId={openTarget?.view === "contacts" ? openTarget.id : null} draftSeed={openTarget?.view === "contacts" ? openTarget.draft : null}
-              onOpened={() => setOpenTarget(null)} />
+              onOpened={() => setOpenTarget(null)} onReturn={returnBack} returnLabel={returnLabel} onFollowUpChange={refreshDue} />
           )}
 
           {view === "rent" && (

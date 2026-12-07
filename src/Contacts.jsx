@@ -59,7 +59,7 @@ export function matchingNote(c, query) {
 
 const sortNotes = (notes) => [...(notes || [])].sort((a, b) => (b.noted_at || "").localeCompare(a.noted_at || ""));
 
-export default function Contacts({ notify, userId, userName, onGo, openId, onOpened, draftSeed, initialType }) {
+export default function Contacts({ notify, userId, userName, onGo, openId, onOpened, draftSeed, initialType, onReturn, returnLabel, onFollowUpChange }) {
   const [rows, setRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState(null);
@@ -118,6 +118,7 @@ export default function Contacts({ notify, userId, userName, onGo, openId, onOpe
     const patch = { follow_up_date: nextDate || null, last_contacted: todayISO() };
     setRows(rows.map((r) => (r.id === k.id ? { ...r, ...patch } : r)));
     const { error } = await supabase.from("contacts").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", k.id);
+    if (!error) onFollowUpChange?.();
     notify?.(error ? (error.message || "Couldn't update.") : nextDate ? `Next follow-up with ${k.name}: ${shortDate(nextDate)}` : `Follow-up with ${k.name} done.`);
   };
 
@@ -158,14 +159,18 @@ export default function Contacts({ notify, userId, userName, onGo, openId, onOpe
     }
     const saved = { ...rec, notes: sortNotes((notes || []).filter((n) => !(nerr && n._pending)).map(({ _pending, ...n }) => n)) };
     setRows(isNew ? [saved, ...rows] : rows.map((r) => (r.id === saved.id ? saved : r)));
-    setForm(null);
+    onFollowUpChange?.();
     if (!nerr) notify?.(pending.length ? "Contact and note saved." : "Contact saved.");
+    if (onReturn) return onReturn();
+    setForm(null);
   };
 
   const remove = async (id) => {
     setRows(rows.filter((r) => r.id !== id));
-    setForm(null);
     await supabase.from("contacts").delete().eq("id", id);   // notes go with it (on delete cascade)
+    onFollowUpChange?.();
+    if (onReturn) return onReturn();
+    setForm(null);
   };
 
   /* ---------- Convert: contact -> Buyer row / Deal row (same jsonb shape the Buyers and Deals pages save) ---------- */
@@ -211,7 +216,7 @@ export default function Contacts({ notify, userId, userName, onGo, openId, onOpe
   if (!loaded) return <div style={{ padding: 40, opacity: 0.6 }}>Loading contacts…</div>;
 
   if (form) return (
-    <ContactForm c={form} setC={setForm} onSave={save} onCancel={() => setForm(null)} onDelete={() => remove(form.id)}
+    <ContactForm c={form} setC={setForm} onSave={save} onCancel={onReturn || (() => setForm(null))} cancelLabel={returnLabel} onDelete={() => remove(form.id)}
       isNew={!rows.some((r) => r.id === form.id)} mine={!form.owner_id || form.owner_id === userId}
       userId={userId} userName={userName} notify={notify}
       onToBuyer={() => convertToBuyer(form)} onToDeal={() => convertToDeal(form)}
@@ -287,7 +292,7 @@ export default function Contacts({ notify, userId, userName, onGo, openId, onOpe
   );
 }
 
-function ContactForm({ c, setC, onSave, onCancel, onDelete, isNew, mine, userId, userName, notify, onNoteSaved, onToBuyer, onToDeal }) {
+function ContactForm({ c, setC, onSave, onCancel, cancelLabel, onDelete, isNew, mine, userId, userName, notify, onNoteSaved, onToBuyer, onToDeal }) {
   const set = (k) => (e) => setC({ ...c, [k]: e.target.value });
   const [arm, setArm] = useState(false);
   const [noteText, setNoteText] = useState("");
@@ -327,7 +332,7 @@ function ContactForm({ c, setC, onSave, onCancel, onDelete, isNew, mine, userId,
         <h1>{isNew ? "New contact" : c.name || "Edit contact"}</h1>
         <div style={{ display: "flex", gap: 8 }}>
           {!isNew && mine && <button className="danger" onClick={() => (arm ? onDelete() : setArm(true))}>{arm ? "Tap again to delete" : "Delete"}</button>}
-          <button className="ghost" onClick={onCancel}>{mine ? "Cancel" : "Back"}</button>
+          <button className="ghost" onClick={onCancel}>{cancelLabel || (mine ? "Cancel" : "Back")}</button>
           {mine && <button className="primary" onClick={saveAll} disabled={!c.name.trim()}>Save contact</button>}
         </div>
       </header>
