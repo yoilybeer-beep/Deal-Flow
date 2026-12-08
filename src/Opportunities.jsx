@@ -882,11 +882,13 @@ const OP_CSS = `
 .opQuick .mini{padding:7px 12px;font-size:13px;border-radius:20px}
 .opQuick .mini[data-on="true"]{border-color:${BLUE};color:${BLUE}}
 .opCb{margin-top:8px;max-width:280px}
-.opCardFu{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.opCardFu{width:100%;background:#F7F5EF;border:1px solid ${LINE};border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.opCardFu[data-due="overdue"]{background:#FBF3F1;border-color:#E5C5BF}
+.opCardFu[data-due="today"]{background:#FCF7EA;border-color:#EBDDB4}
 .opCardFuRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.opCardFuRow .mini{padding:5px 10px;font-size:12px;border-radius:16px}
-.opCardFu label{font-size:12px;font-weight:700;opacity:.7;margin-right:2px}
-.opCardFu .opCb{margin-top:0;max-width:170px;padding:6px 8px;font-size:13px}
+.opCardFuRow .mini{padding:6px 12px;font-size:12.5px;border-radius:16px}
+.opCardFu label{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.6;margin-right:4px}
+.opCardFu .opCb{margin-top:0;max-width:170px;padding:6px 10px;font-size:13px;border-radius:16px}
 .opCardFu[data-due="overdue"] label{color:${RED};opacity:1}
 .opCardFu[data-due="today"] label{color:#C98A12;opacity:1}
 .opNoteBtn{margin-top:8px}

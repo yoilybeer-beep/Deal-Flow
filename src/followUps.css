@@ -3,7 +3,8 @@
 .fuRed{color:#A8453A;opacity:1}
 .fuFilters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .fuJump{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-8px 0 18px}
-.fuJump>span{font-size:12px;font-weight:700;opacity:.6}
+.fuJump>span{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.55}
+@media (max-width:760px){.fuJump>span{flex-basis:100%}}
 .fuChip{background:#fff;border:1px solid #E3E1D9;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:700;color:#101B2D}
 .fuChip span{opacity:.5;margin-left:4px}
 .fuChip[data-on="true"]{background:#101B2D;border-color:#101B2D;color:#fff}
