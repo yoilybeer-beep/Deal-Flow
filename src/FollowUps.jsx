@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "./supabaseClient";
 import { QuickActions, FollowUpQuick, todayISO, shortDay } from "./crmKit";
 import { readOpportunityState, commitOpportunityState } from "./opportunityState";
-import { prospectKey, prospectStage, street, CLOSED_STAGES } from "./opportunityBoard";
+import { prospectKey, prospectStage, prospectBorough, street, CLOSED_STAGES, BOARD_BOROUGHS } from "./opportunityBoard";
 import "./followUps.css";
 
 /* ============================================================
@@ -47,6 +47,7 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
   const [items, setItems] = useState(null);
   const [err, setErr] = useState("");
   const [filter, setFilter] = useState("all");
+  const [areas, setAreas] = useState([]);
 
   const load = async () => {
     try {
@@ -61,6 +62,9 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
       if (firstErr) setErr(firstErr.message || "Couldn't load follow-ups.");
       const prospects = new Map();
       for (const r of bt.data || []) for (const p of r.data?.prospects || []) prospects.set(prospectKey({ ...p, date: p.date || r.data?.date }), p);
+      const ac = {};
+      for (const p of prospects.values()) { const b = prospectBorough(p) || "Other"; const bb = BOARD_BOROUGHS.includes(b) ? b : "Other"; ac[bb] = (ac[bb] || 0) + 1; }
+      setAreas([["All", Object.values(ac).reduce((a, x) => a + x, 0)], ...[...BOARD_BOROUGHS, "Other"].filter((b) => ac[b]).map((b) => [b, ac[b]])]);
       const out = [];
       for (const k of c.data || []) {
         const link = st.contacts?.[k.id];
@@ -146,6 +150,12 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
       <div className="fuFilters">
         {FILTERS.map(([id, label]) => <button key={id} className="fuChip" data-on={filter === id} onClick={() => setFilter(id)}>{label} <span>{counts[id]}</span></button>)}
       </div>
+      {areas.length > 1 && (
+        <div className="fuJump">
+          <span>Jump to area</span>
+          {areas.map(([b, n]) => <button key={b} className="fuChip" onClick={() => onGo("opps", "area:" + b, "followups")}>{b} <span>{n}</span></button>)}
+        </div>
+      )}
       {err && <div className="notice">{err}</div>}
       {shown.length === 0 && !err && <div className="fuEmpty">No follow-ups here. Set a follow-up date on an opportunity, contact, buyer or deal and it shows up in this list.</div>}
       {SECTIONS.map(([id, label, test]) => {

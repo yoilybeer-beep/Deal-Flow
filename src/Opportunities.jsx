@@ -60,6 +60,7 @@ const plus = (kind) => {
   d.setHours(10, 0);
   return localISO(d);
 };
+const fuPlus = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return localISO(d).slice(0, 10); };
 const noteTime = (iso) => {
   const d = new Date(iso);
   return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -171,7 +172,12 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
     if (!openId || loaded !== true) return;
     const c = crm.find((x) => x.id === openId);
     if (c) { setTab("crm"); setForm({ ...c }); }
-    else {
+    else if (String(openId).startsWith("area:")) {
+      const b = openId.slice(5);
+      setTab("prospects");
+      setBoroFilter(b === "All" || BOARD_BOROUGHS.includes(b) ? b : "Other");
+      setArchived(false); setLane(""); setCallFilter("all");
+    } else {
       const item = byKey[openId];
       if (item) {
         setTab("prospects");
@@ -330,6 +336,12 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
   const boroughBucket = (b) => BOARD_BOROUGHS.includes(b) ? b : "Other";
   for (const item of boards) boroughCounts[boroughBucket(item.borough)]++;
   boroughCounts.All = boards.length;
+  const dueByBoro = Object.fromEntries([...BOARD_BOROUGHS, "Other", "All"].map((b) => [b, 0]));
+  for (const item of boards) {
+    const due = ["overdue", "today"].includes(dueState(item.entry.followUp)) ||
+      item.people.some((c) => c.status !== "Converted" && c.status !== "Not interested" && ["overdue", "today"].includes(dueState(c.callbackAt)));
+    if (due) { dueByBoro[boroughBucket(item.borough)]++; dueByBoro.All++; }
+  }
   const found = boards.filter((item) => (boroFilter === "All" || boroughBucket(item.borough) === boroFilter) && matchesCard(item, t));
   const calledCount = found.filter((item) => item.called).length;
   const byStage = Object.fromEntries([...ACTIVE_STAGES, ...CLOSED_STAGES].map((stage) => [stage, []]));
@@ -388,7 +400,7 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
           <div className="opBoroughs" role="group" aria-label="Borough">
             {["All", ...BOARD_BOROUGHS, ...(boroughCounts.Other ? ["Other"] : [])].map((b) => (
               <button key={b} type="button" aria-pressed={boroFilter === b} onClick={() => { setBoroFilter(b); setArchived(false); setLane(""); setCallFilter("all"); }}>
-                {b} <span>{boroughCounts[b]}</span>
+                {b} <span>{boroughCounts[b]}</span>{dueByBoro[b] ? <i className="dueI" title={`${dueByBoro[b]} follow-up${dueByBoro[b] === 1 ? "" : "s"} due or overdue`}>{dueByBoro[b]}</i> : null}
               </button>
             ))}
           </div>
@@ -570,9 +582,16 @@ function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCa
       {Number(values.askingPrice) > 0 && <div className="opMeta opAsking">Ask ${fmt(values.askingPrice)}{Object.hasOwn(edits, "askingPrice") ? " · entered by you" : ""}</div>}
       {callback && <div className="followTag">Follow-up {whenLabel(callback.callbackAt)}</div>}
       <div className="opMeta opCardFu" data-due={dueState(entry.followUp)}>
-        <label>Follow-up{dueState(entry.followUp) === "overdue" ? " · overdue" : dueState(entry.followUp) === "today" ? " · today" : ""}</label>
-        <input className="opCb" type="date" value={entry.followUp || ""} onChange={(e) => onFollowUp(e.target.value)} />
-        {entry.followUp && <button className="mini" type="button" onClick={() => onFollowUp("")}>Clear</button>}
+        <div className="opCardFuRow">
+          <label>Follow-up{dueState(entry.followUp) === "overdue" ? " · overdue" : dueState(entry.followUp) === "today" ? " · today" : ""}</label>
+          <button className="mini" type="button" onClick={() => onFollowUp(fuPlus(1))}>Tomorrow</button>
+          <button className="mini" type="button" onClick={() => onFollowUp(fuPlus(3))}>3 days</button>
+          <button className="mini" type="button" onClick={() => onFollowUp(fuPlus(7))}>1 week</button>
+        </div>
+        <div className="opCardFuRow">
+          <input className="opCb" type="date" aria-label="Pick a follow-up date" value={entry.followUp || ""} onChange={(e) => onFollowUp(e.target.value)} />
+          {entry.followUp && <button className="mini" type="button" onClick={() => onFollowUp("")}>Clear</button>}
+        </div>
       </div>
       <div className="opCardBtns">
         {!called && active && (waiting || stage === "Called"
@@ -762,6 +781,7 @@ const OP_CSS = `
 .opFilters .chip{white-space:nowrap}
 .opFilters .chip i{font-style:normal;opacity:.55;margin-left:3px;font-weight:600}
 .opFilters .chip i.dueI{background:${RED};color:#fff;opacity:1;border-radius:9px;padding:0 6px;font-size:11px}
+.opBoroughs i.dueI{background:${RED};color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-style:normal;margin-left:4px}
 .opSR{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .op button:focus-visible,.op a:focus-visible,.op summary:focus-visible{outline:2px solid ${BLUE};outline-offset:2px}
 .opBoroughs,.opLanePicker{display:flex;gap:7px;min-width:0;flex-wrap:wrap}
@@ -862,8 +882,10 @@ const OP_CSS = `
 .opQuick .mini{padding:7px 12px;font-size:13px;border-radius:20px}
 .opQuick .mini[data-on="true"]{border-color:${BLUE};color:${BLUE}}
 .opCb{margin-top:8px;max-width:280px}
-.opCardFu{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.opCardFu label{font-size:12px;font-weight:700;opacity:.7}
+.opCardFu{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.opCardFuRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.opCardFuRow .mini{padding:5px 10px;font-size:12px;border-radius:16px}
+.opCardFu label{font-size:12px;font-weight:700;opacity:.7;margin-right:2px}
 .opCardFu .opCb{margin-top:0;max-width:170px;padding:6px 8px;font-size:13px}
 .opCardFu[data-due="overdue"] label{color:${RED};opacity:1}
 .opCardFu[data-due="today"] label{color:#C98A12;opacity:1}
