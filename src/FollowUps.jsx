@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "./supabaseClient";
 import { QuickActions, FollowUpQuick, todayISO, shortDay } from "./crmKit";
 import { readOpportunityState, commitOpportunityState } from "./opportunityState";
-import { prospectKey, prospectStage, prospectBorough, street, CLOSED_STAGES, BOARD_BOROUGHS } from "./opportunityBoard";
+import { prospectKey, prospectStage, street, CLOSED_STAGES, BOARD_BOROUGHS } from "./opportunityBoard";
+import { opportunityCard } from "./opportunityEdits";
 import "./followUps.css";
 
 /* ============================================================
@@ -61,9 +62,13 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
       const firstErr = c.error || b.error || d.error;
       if (firstErr) setErr(firstErr.message || "Couldn't load follow-ups.");
       const prospects = new Map();
-      for (const r of bt.data || []) for (const p of r.data?.prospects || []) prospects.set(prospectKey({ ...p, date: p.date || r.data?.date }), p);
+      for (const r of bt.data || []) for (const p of r.data?.prospects || []) { const m = { ...p, date: p.date || r.data?.date }; prospects.set(prospectKey(m), m); }
       const ac = {};
-      for (const p of prospects.values()) { const b = prospectBorough(p) || "Other"; const bb = BOARD_BOROUGHS.includes(b) ? b : "Other"; ac[bb] = (ac[bb] || 0) + 1; }
+      for (const p of prospects.values()) {
+        const b = opportunityCard(p, st.prospects?.[prospectKey(p)] || {}, []).borough || "Other";
+        const bb = BOARD_BOROUGHS.includes(b) ? b : "Other";
+        ac[bb] = (ac[bb] || 0) + 1;
+      }
       setAreas([["All", Object.values(ac).reduce((a, x) => a + x, 0)], ...[...BOARD_BOROUGHS, "Other"].filter((b) => ac[b]).map((b) => [b, ac[b]])]);
       const out = [];
       for (const k of c.data || []) {
