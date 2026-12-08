@@ -801,8 +801,8 @@ const OP_CSS = `
 .opLane h2{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#514B3E;font-size:11px;font-weight:800;letter-spacing:.075em;text-transform:uppercase;margin:0;padding:4px 3px 8px}
 .opLane h2 span{border-radius:12px;background:#fff;font-size:11px;padding:2px 7px;letter-spacing:0}
 .opLaneEmpty{font-size:12px;color:#675D4C;text-align:center;padding:19px 5px}
-.opCard{background:#fff;border:1px solid ${LINE};border-top:3px solid ${BLUE};border-radius:9px;padding:10px;font-size:13px;min-width:0;overflow-wrap:anywhere}
-.opCard+.opCard{margin-top:8px}
+.opCard{background:#fff;border:1px solid ${LINE};border-top:3px solid ${BLUE};border-radius:9px;padding:14px;font-size:13px;min-width:0;overflow-wrap:anywhere}
+.opCard+.opCard{margin-top:12px}
 .opCard[data-stage="No Number"],.opCard[data-stage="Pass"],.opCard[data-stage="Other status"]{border-top-color:#8A8374}
 .opCard[data-stage="Follow Up"]{border-top-color:${BRASS}}
 .opCard[data-stage="Called"],.opCard[data-stage="Hot Lead"],.opCard[data-stage="Converted"]{border-top-color:${GREEN}}
@@ -812,13 +812,13 @@ const OP_CSS = `
 .opSub{font-size:11.5px;color:#5D6472;margin-top:2px}
 .opZola{display:inline-block;flex-shrink:0;font-size:11px;font-weight:750;color:${BLUE};text-decoration:none;border:1px solid ${LINE};border-radius:20px;padding:5px 7px}
 .opZola.sm{padding:4px 7px}
-.opNums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:#F5F3EC;border-radius:7px;padding:7px 6px;margin:5px 0 8px}
+.opNums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:#F5F3EC;border-radius:7px;padding:8px;margin:2px 0 0}
 .opNums span,.opNums small{display:block;font-size:10px;color:#595447;line-height:1.23}
 .opNums b{font-size:14px;font-weight:800;display:block;line-height:1.25;margin:2px 0 1px}
 .opLotValue{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;overflow-wrap:anywhere}
 .opLotValue small{font-size:11px;min-width:0}
 .opNums > div:last-child b{color:#765721}
-.opCardFlags,.opOwnerLine,.opCardBtns{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:5px}
+.opCardFlags,.opOwnerLine,.opCardBtns{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:10px}
 .opCallFlag,.opPick{display:inline-block;border-radius:14px;background:#F0F1F3;color:#455063;padding:3px 6px;font-size:10.5px;font-weight:750;line-height:1.15}
 .opCallFlag[data-called="true"]{background:#E6F2EC;color:#215F45}
 .opPick{background:#F7EDCF;color:#715014}
@@ -826,17 +826,17 @@ const OP_CSS = `
 .opAdd{background:none;border:none;color:${BLUE};font-weight:750;font-size:12px;padding:6px 1px;white-space:nowrap;text-decoration:none}
 .opEditLink{border:1px solid ${LINE};border-radius:7px;padding:5px 7px;flex-shrink:0}
 .opAddressEdit{color:#765721;font-size:11px;font-weight:700;margin-top:3px}
-.opCardPhone{display:flex;gap:5px;align-items:center;justify-content:space-between;background:#F1F5FC;border-radius:7px;padding:0 7px;margin-top:2px}
+.opCardPhone{display:flex;gap:5px;align-items:center;justify-content:space-between;background:#F1F5FC;border-radius:8px;padding:2px 10px;margin-top:10px}
 .opPhoneEdit{min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;display:flex;gap:5px;align-items:baseline;font-variant-numeric:tabular-nums}
 .opPhoneEdit small{color:#516686;font-weight:650;font-size:10px}
 .opPhoneCall{border-left:1px solid #CFD9EC;padding-left:7px;flex-shrink:0}
-.opAsking{margin:6px 0 2px}
+.opAsking{margin:10px 0 0}
 .opOriginal{display:grid;justify-items:start;gap:3px;background:#F6F4EE;color:#514B3E;padding:7px;border-radius:7px;margin:7px 0;font-size:11px}
-.opCardBtns{margin:6px 0 1px}
+.opCardBtns{margin:10px 0 0;flex-direction:column;align-items:stretch;gap:6px}
 .opMark,.opMove{min-height:34px;font-weight:750;font-size:12px;border-radius:7px;padding:6px 7px}
-.opMark{background:${INK};border:1px solid ${INK};color:white;flex:0 1 auto;white-space:nowrap}
-.opMove{flex:1 1 73px;min-width:72px;width:auto;background:#fff;border:1px solid ${LINE}}
-.opDetails{margin-top:8px;border-top:1px solid ${LINE};color:${INK}}
+.opMark{background:${INK};border:1px solid ${INK};color:white;width:100%;min-height:40px;white-space:nowrap}
+.opMove{flex:none;width:100%;background:#fff;border:1px solid ${LINE};color:#5D6472;font-weight:650}
+.opDetails{margin-top:12px;border-top:1px solid ${LINE};color:${INK}}
 .opDetails summary{cursor:pointer;font-size:12px;font-weight:750;padding:7px 0 1px;color:#3F4C61}
 .opDetails[open] summary{margin-bottom:5px}
 .opMeta{font-size:11px;color:#5D6472;line-height:1.35}
@@ -882,7 +882,7 @@ const OP_CSS = `
 .opQuick .mini{padding:7px 12px;font-size:13px;border-radius:20px}
 .opQuick .mini[data-on="true"]{border-color:${BLUE};color:${BLUE}}
 .opCb{margin-top:8px;max-width:280px}
-.opCardFu{width:100%;background:#F7F5EF;border:1px solid ${LINE};border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.opCardFu{width:100%;background:#F7F5EF;border:1px solid ${LINE};border-radius:10px;padding:10px 12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .opCardFu[data-due="overdue"]{background:#FBF3F1;border-color:#E5C5BF}
 .opCardFu[data-due="today"]{background:#FCF7EA;border-color:#EBDDB4}
 .opCardFuRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
