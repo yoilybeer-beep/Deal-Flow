@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "./supabaseClient";
 import { QuickActions, FollowUpQuick, todayISO, shortDay } from "./crmKit";
 import { readOpportunityState, commitOpportunityState } from "./opportunityState";
-import { prospectKey, prospectStage, street } from "./opportunityBoard";
+import { prospectKey, prospectStage, street, CLOSED_STAGES } from "./opportunityBoard";
 import "./followUps.css";
 
 /* ============================================================
@@ -12,6 +12,8 @@ import "./followUps.css";
                                        are linked to their opportunity via the
                                        opps-state row: contacts[id].prospectKey)
    - buyers.data.followUpDate, deals.data.followUpDate
+   - opportunity cards: opps-state prospects[key].followUp (a date set on the
+     card itself, no contact needed)
    Marking one Done / moving its date also updates the opportunity's call-back,
    so the board and this list always agree.
    ============================================================ */
@@ -75,6 +77,16 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
             date: k.follow_up_date, phone: k.phone, email: k.email, last: k.last_contacted });
         }
       }
+      for (const [key, entry] of Object.entries(st.prospects || {})) {
+        const fu = entry?.followUp;
+        if (!fu) continue;
+        const p = prospects.get(key);
+        if (!p) continue;
+        const stage = prospectStage(entry, "", []);
+        if (CLOSED_STAGES.includes(stage)) continue;
+        out.push({ type: "opportunity", kind: "Opportunity", view: "opps", id: key, table: "opps-state", title: street(p.base?.address || "") || "Opportunity",
+          sub: [p.neighborhood || "", stage].filter(Boolean).join(" · "), date: fu, note: entry.note || "", linked: false });
+      }
       for (const r of b.data || []) { const x = r.data || {}; if (x.followUpDate) out.push({ type: "buyer", kind: "Buyer", view: "buyers", id: r.id, table: "buyers", title: x.name || "Buyer", sub: x.company || "", date: x.followUpDate, phone: x.phone, email: x.email }); }
       for (const r of d.data || []) { const x = r.data || {}; if (x.followUpDate && x.stage !== "Closed") out.push({ type: "deal", kind: "Deal", view: "deals", id: r.id, table: "deals", title: x.address || "Untitled deal", sub: [x.contactName, x.stage].filter(Boolean).join(" · "), note: x.followUpNotes, date: x.followUpDate, phone: x.contactPhone, email: x.contactEmail }); }
       out.sort((a, z) => a.date.localeCompare(z.date) || (a.time || "").localeCompare(z.time || ""));
@@ -86,7 +98,15 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
   const act = async (it, nextDate) => {
     const t = todayISO();
     let error;
-    if (it.table === "contacts") {
+    if (it.table === "opps-state") {
+      try {
+        await commitOpportunityState(supabase, userId, new AbortController().signal, (s) => {
+          const cur = s.prospects?.[it.id];
+          if (!cur) return s;
+          return { ...s, prospects: { ...s.prospects, [it.id]: { ...cur, followUp: nextDate || "" } } };
+        });
+      } catch { notify?.("Couldn't update the opportunity follow-up. Try again."); return; }
+    } else if (it.table === "contacts") {
       ({ error } = await supabase.from("contacts").update({ follow_up_date: nextDate || null, last_contacted: t, updated_at: new Date().toISOString() }).eq("id", it.id));
       if (!error && it.linked) {
         try {
@@ -160,13 +180,15 @@ export default function FollowUps({ userId, notify, onGo, top, onFollowUpChange 
 }
 
 // number of follow-ups due today or overdue (for the tab badge)
-export async function countDue() {
+export async function countDue(userId) {
   const t = todayISO();
-  const [c, b, d] = await Promise.all([
+  const [c, b, d, st] = await Promise.all([
     supabase.from("contacts").select("id", { count: "exact", head: true }).lte("follow_up_date", t),
     supabase.from("buyers").select("id, data"),
     supabase.from("deals").select("id, data"),
+    userId ? readOpportunityState(supabase, userId, new AbortController().signal).catch(() => ({ prospects: {} })) : Promise.resolve({ prospects: {} }),
   ]);
   const n = (rows, skipClosed) => (rows || []).filter((r) => r.data?.followUpDate && r.data.followUpDate <= t && !(skipClosed && r.data.stage === "Closed")).length;
-  return (c.count || 0) + n(b.data) + n(d.data, true);
+  const cards = Object.values(st.prospects || {}).filter((e) => e?.followUp && e.followUp <= t && !CLOSED_STAGES.includes(prospectStage(e, "", []))).length;
+  return (c.count || 0) + n(b.data) + n(d.data, true) + cards;
 }

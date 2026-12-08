@@ -3246,14 +3246,14 @@ function Shell({ user }) {
   const [needsPassword, setNeedsPassword] = useState(() => /type=(invite|recovery)/.test(window.location.hash));
 
   const canDevelop = role === "admin" || role === "member";
-  const NAV = [["followups", "Follow-ups"], ["opps", "New Opportunities"], ["deals", "Deals"], ["buyers", "People"],
+  const NAV = [["followups", "Today"], ["opps", "Opportunities"], ["deals", "Deals"], ["buyers", "People"],
     ["_", "Tools"], ...(canDevelop ? [["development", "Development Leads"]] : []), ["zcalc", "Zoning calc"], ["uw", "Underwriting"], ["uwc", "Classic UW"], ["rent", "Rental UW"],
     ...(role === "admin" ? [["team", "Team"]] : [])];
   const [sellerMode, setSellerMode] = useState(false);
   const [dueN, setDueN] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
-  const refreshDue = () => countDue().then((n) => setDueN(n)).catch(() => {});
-  useEffect(() => { let on = true; countDue().then((n) => on && setDueN(n)).catch(() => {}); return () => { on = false; }; }, [view, userId]);
+  const refreshDue = () => countDue(userId).then((n) => setDueN(n)).catch(() => {});
+  useEffect(() => { let on = true; countDue(userId).then((n) => on && setDueN(n)).catch(() => {}); return () => { on = false; }; }, [view, userId]);
   useEffect(() => { setMoreOpen(false); }, [view]);
   const isPeople = view === "buyers" || view === "contacts";
   const PeopleTabs = () => (
@@ -3261,6 +3261,13 @@ function Shell({ user }) {
       <button className="fuChip" data-on={view === "buyers"} onClick={() => go("buyers")}>Buyers</button>
       <button className="fuChip" data-on={view === "contacts" && !sellerMode} onClick={() => { setSellerMode(false); go("contacts"); }}>Contacts</button>
       <button className="fuChip" data-on={view === "contacts" && sellerMode} onClick={() => { setSellerMode(true); go("contacts"); }}>Potential sellers</button>
+    </div>
+  );
+
+  const DealsTabs = () => (
+    <div className="peopleTabs">
+      <button className="fuChip" data-on={view === "opps"} onClick={() => go("opps")}>Opportunities</button>
+      <button className="fuChip" data-on={view === "deals"} onClick={() => go("deals")}>Active deals</button>
     </div>
   );
 
@@ -3350,6 +3357,7 @@ function Shell({ user }) {
           )}
 
           {isPeople && <PeopleTabs />}
+          {(view === "opps" || view === "deals") && <DealsTabs />}
           {(view === "deals" || view === "buyers" || view === "zcalc") && (
             <DealDesk view={view} notify={notify} onUnderwrite={underwriteDeal} onUnderwriteRental={underwriteRental} onUnderwriteClassic={underwriteClassic} userId={userId} userName={displayName}
               openId={openTarget?.view === view ? openTarget.id : null} draftSeed={openTarget?.view === view ? openTarget.draft : null}
@@ -3418,10 +3426,10 @@ function Shell({ user }) {
           )}
         </main>
         <div className="tabBar" role="navigation" aria-label="Main">
-          {[["followups", "Follow-ups"], ["opps", "Opportunities"], ["deals", "Deals"], ["buyers", "People"]].map(([id, label]) => (
-            <button key={id} data-on={view === id || (id === "buyers" && isPeople)} onClick={() => go(id)}>{label}{id === "followups" && dueN > 0 ? <span className="navBadge">{dueN}</span> : null}</button>
+          {[["followups", "Today"], ["opps", "Deals"], ["buyers", "People"]].map(([id, label]) => (
+            <button key={id} data-on={view === id || (id === "opps" && view === "deals") || (id === "buyers" && isPeople)} onClick={() => go(id)}>{label}{id === "followups" && dueN > 0 ? <span className="navBadge">{dueN}</span> : null}</button>
           ))}
-          <button data-on={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>More</button>
+          <button data-on={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>Tools</button>
         </div>
         {moreOpen && <div className="moreSheet">
           {NAV.filter(([id]) => !["followups", "opps", "deals", "buyers", "_"].includes(id)).map(([id, label]) => (

@@ -79,7 +79,7 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
   const [contacts, setContacts] = useState([]);
   const [tab, setTab] = useState("prospects");
   const [q, setQ] = useState("");
-  const [boroFilter, setBoroFilter] = useState("Manhattan");
+  const [boroFilter, setBoroFilter] = useState("All");
   const [callFilter, setCallFilter] = useState("all");
   const [lane, setLane] = useState("");
   const [announcement, setAnnouncement] = useState("");
@@ -165,11 +165,21 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
         priority: !!researchTag(source), called: hasCall(entry), stage: prospectStage(entry, card.phone, people) };
     }).sort((a, b) => String(b.p.date).localeCompare(String(a.p.date)) || (a.p.rank || 0) - (b.p.rank || 0));
   }, [allP, crm, st.prospects]);
-  // arriving from the Follow-ups list: open that lead's card directly
+  // arriving from the Follow-ups list: open that lead's card directly,
+  // or (card-level follow-up) show the prospect on its board lane
   useEffect(() => {
     if (!openId || loaded !== true) return;
     const c = crm.find((x) => x.id === openId);
     if (c) { setTab("crm"); setForm({ ...c }); }
+    else {
+      const item = byKey[openId];
+      if (item) {
+        setTab("prospects");
+        setBoroFilter(BOARD_BOROUGHS.includes(item.borough) ? item.borough : "Other");
+        setLane(item.stage);
+        setArchived(CLOSED_STAGES.includes(item.stage));
+      }
+    }
     onOpened?.();
   }, [openId, loaded, crm]);
   const byKey = useMemo(() => Object.fromEntries(boards.map((item) => [item.key, item])), [boards]);
@@ -181,7 +191,7 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
     const entry = next.prospects[key] || {};
     const saved = opportunityCard(card.source, entry, item.people);
     const stage = prospectStage(entry, saved.phone, item.people);
-    setBoroFilter(BOARD_BOROUGHS.includes(saved.borough) ? saved.borough : "Other");
+    setBoroFilter((cur) => cur === "All" ? "All" : BOARD_BOROUGHS.includes(saved.borough) ? saved.borough : "Other");
     setLane(stage); setArchived(CLOSED_STAGES.includes(stage));
     // Keep the saved card in sight if its changed address/phone no longer matches the old query.
     if (q && !matchesCard({ card: saved, p: saved.display, entry, people: item.people }, q.trim().toLowerCase())) setQ("");
@@ -319,7 +329,8 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
   const boroughCounts = Object.fromEntries([...BOARD_BOROUGHS, "Other"].map((b) => [b, 0]));
   const boroughBucket = (b) => BOARD_BOROUGHS.includes(b) ? b : "Other";
   for (const item of boards) boroughCounts[boroughBucket(item.borough)]++;
-  const found = boards.filter((item) => boroughBucket(item.borough) === boroFilter && matchesCard(item, t));
+  boroughCounts.All = boards.length;
+  const found = boards.filter((item) => (boroFilter === "All" || boroughBucket(item.borough) === boroFilter) && matchesCard(item, t));
   const calledCount = found.filter((item) => item.called).length;
   const byStage = Object.fromEntries([...ACTIVE_STAGES, ...CLOSED_STAGES].map((stage) => [stage, []]));
   for (const item of found) if (callFilter === "all" || item.called === (callFilter === "called")) byStage[item.stage].push(item);
@@ -357,7 +368,7 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
     <div className="op">
       <style>{OP_CSS}</style>
       <header className="pageHead">
-        <h1>New Opportunities</h1>
+        <h1>Opportunities</h1>
         <button className="primary" onClick={() => { setTab("crm"); openNew(); }}>+ New lead</button>
       </header>
       {loadErr && <div className="notice">{loadErr}</div>}
@@ -375,7 +386,7 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
       {tab === "prospects" && (
         <>
           <div className="opBoroughs" role="group" aria-label="Borough">
-            {[...BOARD_BOROUGHS, ...(boroughCounts.Other ? ["Other"] : [])].map((b) => (
+            {["All", ...BOARD_BOROUGHS, ...(boroughCounts.Other ? ["Other"] : [])].map((b) => (
               <button key={b} type="button" aria-pressed={boroFilter === b} onClick={() => { setBoroFilter(b); setArchived(false); setLane(""); setCallFilter("all"); }}>
                 {b} <span>{boroughCounts[b]}</span>
               </button>
@@ -420,7 +431,8 @@ function OpportunityWorkspace({ userId, userName, notify, onGo, openId, onOpened
                         onClearCall={() => editProspect(key, (e) => clearCall(e, stage, phone, new Date().toISOString()))}
                         onNote={(note) => editProspect(key, (e) => ({ ...e, note }))}
                         onEdit={(phoneOnly) => setEditor({ key, card, phoneOnly })}
-                        onAdd={(n) => fromProspect(key, card, n)} onOpen={(c) => setForm({ ...c })} />
+                        onAdd={(n) => fromProspect(key, card, n)} onOpen={(c) => setForm({ ...c })}
+                        onFollowUp={async (date) => { if (await editProspect(key, (e) => ({ ...e, followUp: date || "" }))) { onFollowUpChange?.(); setAnnouncement(date ? `Follow-up ${dayLabel(date)} set for ${street(p.base?.address)}.` : `Follow-up cleared for ${street(p.base?.address)}.`); } }} />
                     ))}
                   </section>
                 ))}
@@ -497,7 +509,7 @@ function ZoLa({ url, small, label = "ZoLa" }) {
   return href ? <a className={`opZola${small ? " sm" : ""}`} href={href} target="_blank" rel="noopener noreferrer">{label}</a> : null;
 }
 
-function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCall, onClearCall, onNote, onEdit, onAdd, onOpen }) {
+function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCall, onClearCall, onNote, onEdit, onAdd, onOpen, onFollowUp }) {
   const { source, display: p, values, borough, addressChanged, edits } = card;
   const b = p.base || {}, m = parcelMetrics(b), pick = researchTag(source), assembly = assemblyLabel(p);
   const original = source.base || {}, originalMetrics = parcelMetrics(original), originalDims = lotDimensions(original);
@@ -557,6 +569,11 @@ function Prospect({ card, stage, entry, people, phone, called, onStatus, onLogCa
       </div>
       {Number(values.askingPrice) > 0 && <div className="opMeta opAsking">Ask ${fmt(values.askingPrice)}{Object.hasOwn(edits, "askingPrice") ? " · entered by you" : ""}</div>}
       {callback && <div className="followTag">Follow-up {whenLabel(callback.callbackAt)}</div>}
+      <div className="opMeta opCardFu" data-due={dueState(entry.followUp)}>
+        <label>Follow-up{dueState(entry.followUp) === "overdue" ? " · overdue" : dueState(entry.followUp) === "today" ? " · today" : ""}</label>
+        <input className="opCb" type="date" value={entry.followUp || ""} onChange={(e) => onFollowUp(e.target.value)} />
+        {entry.followUp && <button className="mini" type="button" onClick={() => onFollowUp("")}>Clear</button>}
+      </div>
       <div className="opCardBtns">
         {!called && active && (waiting || stage === "Called"
           ? <button className="opMark" type="button" onClick={() => onStatus("Called")}>Mark Called</button>
@@ -845,6 +862,11 @@ const OP_CSS = `
 .opQuick .mini{padding:7px 12px;font-size:13px;border-radius:20px}
 .opQuick .mini[data-on="true"]{border-color:${BLUE};color:${BLUE}}
 .opCb{margin-top:8px;max-width:280px}
+.opCardFu{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opCardFu label{font-size:12px;font-weight:700;opacity:.7}
+.opCardFu .opCb{margin-top:0;max-width:170px;padding:6px 8px;font-size:13px}
+.opCardFu[data-due="overdue"] label{color:${RED};opacity:1}
+.opCardFu[data-due="today"] label{color:#C98A12;opacity:1}
 .opNoteBtn{margin-top:8px}
 .opNoteBody{white-space:pre-wrap;font-size:14px;line-height:1.4}
 .opTxt{background:none;border:none;padding:0;color:${BLUE};font-size:11.5px;font-weight:700}
